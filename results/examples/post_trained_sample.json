@@ -1,0 +1,30 @@
+{
+  "run_id": "synthetic-post-trained-colonel-8b-kernelbench-v0",
+  "timestamp": "2026-12-01T01:00:00Z",
+  "stage": "post_trained",
+  "model_id": "iamMrDuncan/the-colonel-8b-synthetic-demo",
+  "base_model": "Qwen/Qwen3-8B",
+  "suite": "kernelbench",
+  "hardware": {
+    "gpu_model": "NVIDIA H100 80GB SXM",
+    "sm_arch": "sm_90a",
+    "driver": "560.35.03",
+    "cuda_version": "12.6",
+    "count": 1
+  },
+  "tasks_evaluated": 250,
+  "metrics": {
+    "compile_rate": 0.91,
+    "correct_rate": 0.74,
+    "fast_0": 0.74,
+    "fast_1": 0.52,
+    "fast_1_5": 0.28,
+    "fast_2": 0.14,
+    "geomean_speedup_eager": 1.54,
+    "geomean_speedup_compile": 1.21,
+    "pass_at_1": 0.60
+  },
+  "config_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "synthetic_fixture": true,
+  "notes": "SYNTHETIC FIXTURE ONLY — placeholder post-trained metrics for CI, CLI, and LaTeX table smoke testing."
+}

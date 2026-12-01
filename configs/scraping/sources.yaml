@@ -1,0 +1,120 @@
+# Tiered open-source data sources for scraping and ingestion.
+# Every enabled source MUST carry a license in configs/project.yaml spdx_allowlist.
+version: "0.1"
+sources:
+  - id: flash-attention
+    kind: github_repo
+    url: "https://github.com/Dao-AILab/flash-attention"
+    spdx_license: BSD-3-Clause
+    tier: tier1_gold
+    dsls: [cuda, cutlass, cute, triton]
+    enabled: true
+    notes: "FlashAttention-2/3/4 CUDA/CuTe/Triton kernels and Hopper/Blackwell scheduling patterns."
+
+  - id: flashinfer
+    kind: github_repo
+    url: "https://github.com/flashinfer-ai/flashinfer"
+    spdx_license: Apache-2.0
+    tier: tier1_gold
+    dsls: [cuda, cutlass, cute]
+    enabled: true
+    notes: "Production LLM serving attention, MoE, and sampling kernels."
+
+  - id: triton
+    kind: github_repo
+    url: "https://github.com/triton-lang/triton"
+    spdx_license: MIT
+    tier: tier1_gold
+    dsls: [triton, mlir]
+    enabled: true
+    notes: "Reference Triton tutorials, compiler passes, and kernel benchmarks."
+
+  - id: cutlass
+    kind: github_repo
+    url: "https://github.com/NVIDIA/cutlass"
+    spdx_license: BSD-3-Clause
+    tier: tier1_gold
+    dsls: [cuda, cutlass, cute]
+    enabled: true
+    notes: "CUTLASS 3.x/4.x C++ and CuTeDSL GEMM/epilogue templates across SM70-SM100."
+
+  - id: thunderkittens
+    kind: github_repo
+    url: "https://github.com/HazyResearch/ThunderKittens"
+    spdx_license: MIT
+    tier: tier1_gold
+    dsls: [cuda, thunderkittens]
+    enabled: true
+    notes: "Tile-centric warp-group CUDA/Blackwell kernels."
+
+  - id: vllm
+    kind: github_repo
+    url: "https://github.com/vllm-project/vllm"
+    spdx_license: Apache-2.0
+    tier: tier1_gold
+    dsls: [cuda, triton, vllm]
+    enabled: true
+    notes: "PagedAttention, quantization kernels, and inference engine optimization PRs."
+
+  - id: sglang
+    kind: github_repo
+    url: "https://github.com/sgl-project/sglang"
+    spdx_license: Apache-2.0
+    tier: tier1_gold
+    dsls: [cuda, triton, sglang]
+    enabled: true
+    notes: "RadixAttention, sgl-kernel, and speculative decoding kernels."
+
+  - id: liger-kernel
+    kind: github_repo
+    url: "https://github.com/linkedin/Liger-Kernel"
+    spdx_license: BSD-2-Clause
+    tier: tier1_gold
+    dsls: [triton]
+    enabled: true
+    notes: "Memory-efficient fused Triton kernels for RMSNorm, RoPE, SwiGLU, and cross-entropy."
+
+  - id: pytorch-inductor
+    kind: github_repo
+    url: "https://github.com/pytorch/pytorch"
+    spdx_license: BSD-3-Clause
+    tier: tier1_gold
+    dsls: [triton, cuda]
+    enabled: true
+    notes: "Scoped strictly to torch/_inductor codegen templates and kernel lowering."
+
+  - id: llama-cpp
+    kind: github_repo
+    url: "https://github.com/ggml-org/llama.cpp"
+    spdx_license: MIT
+    tier: tier1_gold
+    dsls: [cuda, llama_cpp]
+    enabled: true
+    notes: "GGML quantized CUDA/C++ kernels spanning legacy Pascal (SM60) through Blackwell."
+
+  - id: gpumode-kernelbook
+    kind: hf_dataset
+    url: "https://huggingface.co/datasets/GPUMODE/KernelBook"
+    spdx_license: MIT
+    tier: tier2_community
+    dsls: [triton]
+    enabled: true
+    notes: "Paired PyTorch-to-Triton kernel corpus; audit per-row license fields on ingest."
+
+  - id: flashinfer-trace
+    kind: hf_dataset
+    url: "https://huggingface.co/datasets/flashinfer-ai/flashinfer-trace"
+    spdx_license: Apache-2.0
+    tier: tier2_community
+    dsls: [cuda, triton, cutlass]
+    enabled: true
+    notes: "Production LLM serving kernel workloads and shapes (verify exact repo slug before full pull)."
+
+  - id: call-for-data-community
+    kind: call_for_data
+    url: "local://~/github/call-for-data-app/exports"
+    spdx_license: Apache-2.0
+    tier: tier2_community
+    dsls: [cuda, ptx, triton, cutlass, cute, thunderkittens, llama_cpp, vllm, sglang, mlir]
+    enabled: true
+    notes: "Community submissions from call-for-data-app; each row validated against schemas/call_for_data_submission.schema.json and SPDX allowlist."

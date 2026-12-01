@@ -1,0 +1,44 @@
+{
+  "schema_version": "v0.1-draft",
+  "id": "cfd-2026-0001-triton-rmsnorm",
+  "submitted_at": "2026-11-30T18:00:00Z",
+  "contributor": {
+    "handle": "iammrduncan",
+    "display_name": "Shannon Duncan",
+    "affiliation": "Hackers in the Loop",
+    "profile_url": "https://github.com/iammrduncan",
+    "license_attestation": true
+  },
+  "spdx_license": "Apache-2.0",
+  "category": "kernel_pair",
+  "target_dsl": "triton",
+  "target_hardware": {
+    "gpu_model": "NVIDIA H100 80GB SXM",
+    "sm_arch": "sm_90a",
+    "vram_gb": 80,
+    "cuda_version": "12.6",
+    "driver_version": "560.35.03"
+  },
+  "payload": {
+    "title": "Fused Triton RMSNorm row kernel",
+    "description": "Single-pass fused RMSNorm avoiding intermediate variance tensor allocation in fp16/bf16.",
+    "language": "python",
+    "baseline_code": "import torch\n\ndef rms_norm_ref(x, weight, eps=1e-6):\n    var = x.pow(2).mean(-1, keepdim=True)\n    return x * torch.rsqrt(var + eps) * weight\n",
+    "optimized_code": "import triton\nimport triton.language as tl\n\n@triton.jit\ndef rms_norm_fwd_kernel(X, W, Y, stride, N, eps, BLOCK_SIZE: tl.constexpr):\n    row = tl.program_id(0)\n    cols = tl.arange(0, BLOCK_SIZE)\n    mask = cols < N\n    x = tl.load(X + row * stride + cols, mask=mask, other=0.0).to(tl.float32)\n    w = tl.load(W + cols, mask=mask, other=0.0).to(tl.float32)\n    var = tl.sum(x * x, axis=0) / N\n    y = x * tl.rsqrt(var + eps) * w\n    tl.store(Y + row * stride + cols, y, mask=mask)\n"
+  },
+  "verification_metadata": {
+    "verified": true,
+    "verifier": "the-colonel-sandbox-v0.1",
+    "speedup_vs_baseline": 1.82,
+    "atol": 0.001,
+    "rtol": 0.001,
+    "notes": "Synthetic starter fixture conforming to v0.1-draft call-for-data contract."
+  },
+  "provenance": {
+    "source_uri": "https://github.com/iammrduncan/the-colonel/blob/main/data/examples/sample_call_for_data_submission.json",
+    "repo": "iammrduncan/the-colonel",
+    "commit_sha": "16e7ce2",
+    "file_path": "data/examples/sample_call_for_data_submission.json",
+    "notes": "Example submission fixture for CI and CLI ingest smoke tests."
+  }
+}

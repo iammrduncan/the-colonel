@@ -1,0 +1,60 @@
+# Core project configuration for The Colonel
+project:
+  name: the-colonel
+  display_name: "The Colonel"
+  tagline: "Open-source kernel and inference optimization post-trained model"
+  version: "0.1.0"
+  license: Apache-2.0
+  repository: "https://github.com/iammrduncan/the-colonel"
+  maintainer:
+    name: "Shannon Duncan"
+    github: "iammrduncan"
+    organization: "Hackers in the Loop"
+  companion_repos:
+    call_for_data_app:
+      local_path_hint: "~/github/call-for-data-app"
+      schema_contract: "schemas/call_for_data_submission.schema.json"
+      contract_version: "v0.1-draft"
+      reconciliation_status: "pending_sibling_sync"
+
+huggingface:
+  # Confirm final namespace in ADR (D1): iamMrDuncan vs Hackers-in-the-Loop vs dedicated org
+  namespace_template: "iamMrDuncan"
+  namespace_status: "TBD"
+  public_by_default: true
+  osaid_version: "1.0"
+
+spdx_allowlist:
+  - Apache-2.0
+  - MIT
+  - BSD-2-Clause
+  - BSD-3-Clause
+  - CC-BY-4.0
+  - NCSA
+
+target_hardware_tiers:
+  datacenter_flagship:
+    - name: "NVIDIA H100 80GB SXM"
+      sm_arch: "sm_90a"
+    - name: "NVIDIA H200 141GB SXM"
+      sm_arch: "sm_90a"
+    - name: "NVIDIA B200 192GB"
+      sm_arch: "sm_100"
+  compact_cluster:
+    - name: "NVIDIA DGX Spark"
+      sm_arch: "sm_121"
+  legacy_and_budget:
+    - name: "NVIDIA Tesla P100 16GB"
+      sm_arch: "sm_60"
+    - name: "NVIDIA L40S 48GB"
+      sm_arch: "sm_89"
+    - name: "NVIDIA RTX 4090 24GB"
+      sm_arch: "sm_89"
+
+decontamination_benchmarks:
+  - KernelBench
+  - TritonBench
+  - FlashInfer-Bench
+  - MultiKernelBench
+  - EvalPlus
+  - LiveCodeBench

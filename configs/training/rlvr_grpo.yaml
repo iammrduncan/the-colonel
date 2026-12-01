@@ -1,0 +1,70 @@
+# Stage 2: Multi-turn RLVR recipe (veRL / Prime-RL compatible schema)
+run_name: "the-colonel-qwen3-8b-rlvr-drgrpo-v0"
+stage: rlvr
+framework: verl
+algorithm: dr_grpo
+seed: 42
+
+model:
+  base_model: "iamMrDuncan/the-colonel-qwen3-8b-sft-v0"
+  reference_model: "iamMrDuncan/the-colonel-qwen3-8b-sft-v0"
+  license: Apache-2.0
+  torch_dtype: bfloat16
+
+data:
+  dataset_refs:
+    # RLVR prompt and reference-test split derived from the public curated-kernels corpus
+    - "iamMrDuncan/the-colonel-curated-kernels"
+  max_prompt_len: 4096
+  max_response_len: 12288
+
+rlvr:
+  group_size: 8
+  max_turns: 4
+  turn_feedback_sources:
+    - compiler_diagnostics
+    - correctness_summary
+    - cuda_event_timing
+    - ncu_bottleneck_hints
+  turn_discount_gamma: 0.9
+  # Dr. GRPO / DAPO stability knobs
+  length_normalization: constant
+  clip_ratio_low: 0.2
+  clip_ratio_high: 0.28
+  kl_coef: 0.01
+  dynamic_sampling: true
+  rollout_engine: vllm
+  rollout_temperature: 0.8
+
+reward:
+  compile_fail: 0.0
+  compile_pass: 0.1
+  correct_pass: 0.3
+  speedup_weight: 0.7
+  speedup_cap: 4.0
+  speedup_baseline: "torch_compile"
+  hack_penalty: -1.0
+
+optimization:
+  total_steps: 1000
+  learning_rate: 1.0e-6
+  batch_size: 64
+  ppo_mini_batch_size: 32
+  max_grad_norm: 1.0
+
+distributed:
+  strategy: fsdp2
+  num_nodes: 2
+  gpus_per_node: 8
+  gpu_model: "NVIDIA H100 80GB SXM"
+  disaggregated_verifier: true
+  verifier_gpus: 8
+  verifier_gpu_model: "NVIDIA H100 80GB SXM"
+
+sandbox_config_ref: "configs/sandbox/verifier.yaml"
+
+logging:
+  report_to: wandb
+  logging_steps: 5
+  save_steps: 50
+  eval_steps: 50

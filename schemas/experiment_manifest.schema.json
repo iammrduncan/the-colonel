@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iammrduncan/the-colonel/schemas/experiment_manifest.schema.json",
+  "title": "Post-Training Experiment Manifest",
+  "description": "Reproducible manifest capturing model lineage, datasets, framework, RLVR/SFT algorithm, GPU topology, sandbox policy, seed, and artifact URIs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id",
+    "stage",
+    "base_model",
+    "dataset_refs",
+    "framework",
+    "algorithm",
+    "gpu_topology",
+    "sandbox_config_ref",
+    "seed",
+    "git_commit",
+    "started_at",
+    "artifacts"
+  ],
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,127}$"
+    },
+    "stage": {
+      "type": "string",
+      "enum": ["sft", "rlvr", "ablation"]
+    },
+    "base_model": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dataset_refs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "framework": {
+      "type": "string",
+      "enum": ["axolotl", "llama_factory", "verl", "prime_rl", "trl", "openrlhf", "skyrl"]
+    },
+    "algorithm": {
+      "type": "string",
+      "enum": ["sft", "grpo", "dr_grpo", "dapo", "rloo"]
+    },
+    "gpu_topology": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gpu_model", "num_nodes", "gpus_per_node", "verifier_gpus"],
+      "properties": {
+        "gpu_model": { "type": "string", "minLength": 1 },
+        "num_nodes": { "type": "integer", "minimum": 1 },
+        "gpus_per_node": { "type": "integer", "minimum": 1 },
+        "verifier_gpus": { "type": "integer", "minimum": 0 },
+        "verifier_gpu_model": { "type": "string" },
+        "interconnect": { "type": "string" }
+      }
+    },
+    "sandbox_config_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "git_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{7,40}$"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checkpoint_uri"],
+      "properties": {
+        "checkpoint_uri": { "type": "string", "minLength": 1 },
+        "logs_uri": { "type": "string" },
+        "hf_repo_id": { "type": "string" },
+        "eval_results_uri": { "type": "string" }
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}

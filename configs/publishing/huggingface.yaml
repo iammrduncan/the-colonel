@@ -1,0 +1,74 @@
+# Public Hugging Face dataset and model publishing configuration (OSAID 1.0 aligned).
+version: "0.1"
+namespace: "iamMrDuncan"
+namespace_note: "Template namespace pending ADR D1 confirmation (iamMrDuncan vs Hackers-in-the-Loop vs dedicated org)."
+license: Apache-2.0
+private: false
+
+datasets:
+  - id: raw-manifests
+    repo_id: "iamMrDuncan/the-colonel-raw-manifests"
+    stage: phase-04
+    description: "SPDX-audited provenance manifests for scraped open-source GPU kernel and inference repositories."
+    format: parquet
+    croissant_enabled: true
+    public: true
+
+  - id: community-call-for-data
+    repo_id: "iamMrDuncan/the-colonel-community-call-for-data"
+    stage: phase-04
+    description: "Verified open-license community submissions ingested from call-for-data-app."
+    format: parquet
+    croissant_enabled: true
+    public: true
+
+  - id: curated-kernels
+    repo_id: "iamMrDuncan/the-colonel-curated-kernels"
+    stage: phase-05
+    description: "AST-validated, deduplicated, execution-verified, and benchmark-decontaminated kernel corpus."
+    format: parquet
+    croissant_enabled: true
+    public: true
+
+  - id: sft-traces
+    repo_id: "iamMrDuncan/the-colonel-sft-traces"
+    stage: phase-05
+    description: "Verified multi-turn kernel optimization and profiler-guided SFT trajectories."
+    format: parquet
+    croissant_enabled: true
+    public: true
+
+  - id: rlvr-trajectories
+    repo_id: "iamMrDuncan/the-colonel-rlvr-trajectories"
+    stage: phase-07
+    description: "Sanitized multi-turn RLVR rollouts, verifier diagnostics, and reward logs."
+    format: parquet
+    croissant_enabled: true
+    public: true
+
+models:
+  - id: colonel-8b
+    repo_id: "iamMrDuncan/the-colonel-8b"
+    base_model: "Qwen/Qwen3-8B"
+    stage: phase-11
+    license: Apache-2.0
+    include_model_index: true
+    public: true
+
+  - id: colonel-32b
+    repo_id: "iamMrDuncan/the-colonel-32b"
+    base_model: "Qwen/Qwen3-32B"
+    stage: phase-11
+    license: Apache-2.0
+    include_model_index: true
+    public: true
+
+osaid_checklist:
+  open_code_license: Apache-2.0
+  open_weights_license: Apache-2.0
+  public_training_data_info: true
+  public_data_prep_scripts: true
+  public_training_configs_and_seeds: true
+  public_eval_harness_and_results: true
+  decontamination_report_included: true
+  croissant_metadata_required: true

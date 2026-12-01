@@ -1,0 +1,61 @@
+# Constant-harness benchmarking and regression evaluation configuration.
+version: "0.1"
+constant_harness_invariant: true
+
+kernel_suites:
+  - id: kernelbench
+    enabled: true
+    levels: [1, 2, 3, 4]
+    primary_metrics: [compile_rate, correct_rate, fast_0, fast_1, fast_1_5, fast_2, geomean_speedup_eager, geomean_speedup_compile]
+    required_min_delta_fast_1: 0.05
+    required_min_delta_geomean_eager: 0.10
+
+  - id: tritonbench
+    enabled: true
+    splits: [github, pytorch_aligned]
+    primary_metrics: [compile_rate, correct_rate, fast_1, geomean_speedup_eager]
+    required_min_delta_fast_1: 0.03
+
+  - id: flashinfer_bench
+    enabled: true
+    integration_mode: apply_to_serving_engine
+    primary_metrics: [correct_rate, fast_1, geomean_speedup_eager]
+    required_min_delta_fast_1: 0.02
+
+serving_suites:
+  - id: serving_vllm
+    enabled: true
+    tool: "vllm bench serve"
+    metrics: [ttft_ms_p50, tpot_ms_p50, throughput_tok_s]
+
+  - id: serving_sglang
+    enabled: true
+    tool: "sglang.bench_serving"
+    metrics: [ttft_ms_p50, tpot_ms_p50, throughput_tok_s]
+
+  - id: serving_llamacpp
+    enabled: true
+    tool: "llama-bench"
+    metrics: [ttft_ms_p50, tpot_ms_p50, throughput_tok_s]
+
+regression_guardrails:
+  - id: livecodebench
+    enabled: true
+    metric: pass_at_1
+    max_allowed_regression: 0.02
+
+  - id: evalplus
+    enabled: true
+    metric: pass_at_1
+    max_allowed_regression: 0.02
+
+gate_policy:
+  require_matching_suite: true
+  require_matching_hardware: true
+  require_matching_tasks_evaluated: true
+  require_matching_config_sha256: true
+  allow_synthetic_fixtures_in_release: false
+  max_correctness_regression: 0.0
+  max_pass_at_1_regression: 0.02
+  min_fast_1_gain: 0.02
+  min_geomean_speedup_gain: 0.05

@@ -1,0 +1,83 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{xcolor}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+
+\title{The Colonel: Open-Source Post-Training for GPU Kernel and Inference Optimization}
+\author{
+  Shannon Duncan \and Hackers in the Loop Contributors \\
+  \texttt{https://github.com/iammrduncan/the-colonel}
+}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present \textbf{The Colonel}, a fully open-source (OSAID 1.0, Apache-2.0) post-trained model suite, data curation pipeline, disaggregated execution verifier, and evaluation harness targeting GPU kernel synthesis and LLM inference engine optimization. Covering both modern datacenter architectures (Hopper/Blackwell) and compact or legacy GPUs (e.g., DGX Spark and Pascal SM60), The Colonel combines strictly SPDX-audited open corpora, community submissions from \texttt{call-for-data-app}, execution-filtered supervised fine-tuning (SFT), and multi-turn reinforcement learning with verifiable rewards (RLVR) driven by an isolated, anti-reward-hacking judge. All code, datasets, training recipes, verification policies, and evaluation artifacts are publicly released to enable reproducible research.
+\end{abstract}
+
+\section{Introduction}
+Writing high-efficiency GPU kernels across CUDA C++/PTX, Triton~\cite{tillet2019triton}, CUTLASS/CuTe~\cite{nvidia2024cutlass}, and serving engines such as vLLM~\cite{kwon2023vllm}, SGLang~\cite{zheng2024sglang}, FlashInfer~\cite{ye2025flashinfer}, and \texttt{llama.cpp} remains an expert bottleneck. While frontier language models generate syntactically plausible kernels, they frequently fail compilation, produce silent numerical errors, or underperform \texttt{torch.compile} baselines~\cite{ouyang2025kernelbench}.
+
+The Colonel addresses this gap through a transparent, end-to-end open-source post-training recipe:
+\begin{enumerate}
+  \item \textbf{Open Provenance Data Engine}: Tiered scraping of permissive open-source repositories paired with community drops from \texttt{call-for-data-app}, governed by an explicit SPDX allowlist and strict benchmark decontamination.
+  \item \textbf{Disaggregated Verification Sandbox}: An untouchable, network-isolated verifier combining AST anti-reward-hacking checks, multi-shape/multi-dtype/multi-seed correctness tests, L2 cache flushing, and CUDA-event median timing.
+  \item \textbf{SFT $\rightarrow$ Multi-Turn RLVR}: Cold-start SFT followed by multi-turn GRPO/Dr.~GRPO/DAPO~\cite{shao2024deepseekmath} with compiler diagnostics and profiler timing feedback across turns.
+  \item \textbf{Constant-Harness Evaluation}: Paired pre-training baseline vs.\ post-trained measurements across kernel speedups, inference serving latency/throughput, and general coding regression guardrails.
+\end{enumerate}
+
+\section{Data Curation, Community Drops, and Decontamination}
+\label{sec:data}
+% Populated from Phase 4 (docs/phases/04-data-scraping.md) and Phase 5 (docs/phases/05-data-prep.md).
+Every record entering The Colonel's public Hugging Face datasets conforms to \texttt{schemas/provenance\_record.schema.json} and passes sequential stages defined in \texttt{configs/data\_prep/pipeline.yaml}: SPDX license gating, AST/syntax verification, SHA-256 exact deduplication, MinHashLSH near-deduplication, sandbox execution filtering, and 13-gram/exact decontamination against KernelBench, TritonBench, FlashInfer-Bench, MultiKernelBench, EvalPlus, and LiveCodeBench.
+
+\section{Disaggregated Execution Sandbox and Anti-Reward-Hacking}
+\label{sec:sandbox}
+% Populated from Phase 6 (docs/phases/06-post-training-pipeline.md).
+Untrusted GPU kernels can trigger illegal memory accesses, sticky CUDA contexts, or reward-hacking exploits (such as monkey-patching PyTorch internals, skipping synchronization, or importing reference operators). Training GPUs are strictly disaggregated from verification GPUs; every candidate executes in an ephemeral rootless container with \texttt{--network=none}, static AST screening, randomized shapes/dtypes/seeds, explicit \texttt{torch.cuda.synchronize()}, and L2 cache flushing.
+
+\section{Post-Training Recipe: Cold-Start SFT and Multi-Turn RLVR}
+\label{sec:training}
+% Populated from Phase 6 & Phase 7 (configs/training/sft_baseline.yaml, rlvr_grpo.yaml).
+We initialize from Apache-2.0 base models (dual-track 8B fast iteration and 32B flagship), cold-start via sequence-packed SFT on execution-verified kernel pairs and multi-turn compiler/profiler traces, and scale with multi-turn RLVR using constant-length Dr.~GRPO normalization and tiered verifiable rewards.
+
+\section{Experimental Setup and Benchmark Results}
+\label{sec:results}
+% Populated from Phase 8 (docs/phases/08-benchmarking.md) and Phase 9 (docs/phases/09-evaluation.md).
+All baseline and post-trained checkpoints are evaluated under an identical constant harness verified via \texttt{config\_sha256} and hardware metadata in \texttt{schemas/benchmark\_result.schema.json}. Table~\ref{tab:benchmark-comparison} is generated directly from JSON artifacts via \texttt{paper/scripts/export\_tables.py}.
+
+\IfFileExists{tables/benchmark_comparison.tex}{\input{tables/benchmark_comparison.tex}}{\emph{[Table pending: run \texttt{paper/scripts/export\_tables.py} on measured results.]}}
+
+\section{Evaluation, Regressions, and Failure Analysis}
+\label{sec:evaluation}
+% Populated from Phase 9 (docs/phases/09-evaluation.md).
+We audit kernel optimization gains (\texttt{fast\_p}, geometric mean speedup vs.\ PyTorch Eager and \texttt{torch.compile}) jointly against end-to-end serving latency/throughput (vLLM, SGLang, \texttt{llama.cpp}) and general coding guardrails (LiveCodeBench, EvalPlus), rejecting checkpoints that exceed configured regression bounds.
+
+\section{Open-Source Release and Reproducibility (OSAID 1.0)}
+\label{sec:release}
+% Populated from Phase 11 (docs/phases/11-huggingface-publish.md).
+Code, weights, public Hugging Face datasets (with MLCommons Croissant metadata), training configs, random seeds, and evaluation outputs are released under Apache-2.0.
+
+\section{Conclusion}
+\label{sec:conclusion}
+% Final summary once Phase 7--9 experimental evidence is frozen.
+The Colonel establishes a reproducible, community-extensible foundation for post-training specialized GPU kernel and inference optimization models in the open.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

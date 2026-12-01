@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iammrduncan/the-colonel/schemas/provenance_record.schema.json",
+  "title": "Open Dataset Provenance Record",
+  "description": "Row-level provenance record attached to every scraped, community-submitted, or verified synthetic artifact in The Colonel public Hugging Face datasets.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "record_id",
+    "source_type",
+    "source_uri",
+    "repo",
+    "commit_sha",
+    "file_path",
+    "spdx_license",
+    "source_tier",
+    "collected_at",
+    "content_sha256",
+    "decontaminated"
+  ],
+  "properties": {
+    "record_id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 160
+    },
+    "source_type": {
+      "type": "string",
+      "enum": [
+        "github_repo",
+        "hf_dataset",
+        "call_for_data",
+        "arxiv_paper",
+        "synthetic_verified"
+      ]
+    },
+    "source_uri": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repo": {
+      "type": "string",
+      "minLength": 1
+    },
+    "commit_sha": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{7,40}|uncommitted|n/a)$"
+    },
+    "file_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "spdx_license": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 64
+    },
+    "source_tier": {
+      "type": "string",
+      "enum": [
+        "tier1_gold",
+        "tier2_community",
+        "tier3_synthetic",
+        "tier4_literature"
+      ]
+    },
+    "collected_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "content_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "decontaminated": {
+      "type": "boolean"
+    },
+    "target_dsl": {
+      "type": "string"
+    },
+    "hardware_tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

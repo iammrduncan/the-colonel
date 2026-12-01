@@ -1,0 +1,67 @@
+# Python bytecode, build artifacts, and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment secrets
+.env
+.env.local
+.env.*.local
+
+# Large local datasets (keep data/README.md and data/examples/)
+data/*
+!data/README.md
+!data/examples/
+!data/examples/**
+*.parquet
+*.arrow
+*.feather
+*.jsonl.gz
+*.jsonl.zst
+
+# Checkpoints, weights, and experiment logs
+checkpoints/
+models/
+outputs/
+wandb/
+logs/
+*.safetensors
+*.pt
+*.pth
+*.bin
+*.gguf
+
+# Results: track README.md and examples/, ignore scratch runs unless explicitly added
+results/scratch/
+results/tmp/
+
+# Paper LaTeX build auxiliaries (keep paper/ source & scripts/)
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out
+paper/*.pdf
+paper/*.synctex.gz
+paper/*.toc
+paper/tables/*.tex
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+*.swp
+*.swo

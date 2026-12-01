@@ -1,0 +1,67 @@
+# End-to-end data preparation pipeline configuration.
+version: "0.1"
+input_manifest_dir: "data/raw"
+output_dir: "data/curated"
+hf_export_dir: "data/hf_export"
+
+stages:
+  - name: license_gate
+    enabled: true
+    description: "Drop any record whose SPDX identifier is outside configs/project.yaml spdx_allowlist or lacks provenance."
+    params:
+      require_provenance: true
+      strict_spdx: true
+
+  - name: ast_syntax_check
+    enabled: true
+    description: "Verify Python/Triton AST parsability and CUDA/C++/MLIR structural integrity via tree-sitter/ast."
+    params:
+      languages: [python, triton, cuda, cpp, mlir]
+      drop_unparseable: true
+
+  - name: exact_dedup
+    enabled: true
+    description: "Remove exact duplicate payloads using normalized SHA-256 content hashes."
+    params:
+      normalize_whitespace: true
+      hash_algorithm: sha256
+
+  - name: minhash_dedup
+    enabled: true
+    description: "Fuzzy near-duplicate removal using MinHashLSH over token shingles."
+    params:
+      num_perm: 128
+      jaccard_threshold: 0.85
+      shingle_size: 5
+
+  - name: execution_filter
+    enabled: true
+    description: "Verify kernel pairs and synthetic optimization traces inside disaggregated execution sandbox."
+    params:
+      sandbox_config: "configs/sandbox/verifier.yaml"
+      require_compile: true
+      require_correctness: true
+      min_speedup_for_sft: 1.05
+
+  - name: decontamination
+    enabled: true
+    description: "Eliminate exact and n-gram overlap against held-out kernel and coding benchmarks."
+    params:
+      ngram_size: 13
+      min_overlap_ratio: 0.2
+      benchmarks:
+        - KernelBench
+        - TritonBench
+        - FlashInfer-Bench
+        - MultiKernelBench
+        - EvalPlus
+        - LiveCodeBench
+
+  - name: hf_parquet_export
+    enabled: true
+    description: "Write ZSTD-compressed Parquet shards with Dataset Card YAML and MLCommons Croissant metadata."
+    params:
+      compression: zstd
+      max_shard_size_mb: 256
+      generate_dataset_card: true
+      verify_croissant: true

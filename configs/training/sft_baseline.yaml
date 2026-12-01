@@ -1,0 +1,50 @@
+# Stage 1: SFT cold-start baseline recipe (Axolotl / LLaMA-Factory compatible schema)
+run_name: "the-colonel-qwen3-8b-sft-v0"
+stage: sft
+framework: axolotl
+algorithm: sft
+seed: 42
+
+model:
+  base_model: "Qwen/Qwen3-8B"
+  # Flagship track option (32B): "Qwen/Qwen3-32B" or "Qwen/Qwen3-Coder-30B-A3B-Instruct"
+  license: Apache-2.0
+  torch_dtype: bfloat16
+  attn_implementation: flash_attention_2
+  use_liger_kernel: true
+
+data:
+  dataset_refs:
+    - "iamMrDuncan/the-colonel-curated-kernels"
+    - "iamMrDuncan/the-colonel-sft-traces"
+  max_seq_len: 16384
+  sequence_packing: true
+  train_on_inputs: false
+  val_set_size: 0.02
+
+optimization:
+  num_epochs: 3
+  learning_rate: 2.0e-5
+  lr_scheduler: cosine
+  warmup_ratio: 0.05
+  weight_decay: 0.01
+  micro_batch_size: 1
+  gradient_accumulation_steps: 16
+  global_batch_size: 128
+  max_grad_norm: 1.0
+  gradient_checkpointing: true
+
+distributed:
+  strategy: fsdp2
+  num_nodes: 1
+  gpus_per_node: 8
+  gpu_model: "NVIDIA H100 80GB SXM"
+
+sandbox_config_ref: "configs/sandbox/verifier.yaml"
+
+logging:
+  report_to: wandb
+  logging_steps: 10
+  save_strategy: steps
+  save_steps: 250
+  eval_steps: 250
