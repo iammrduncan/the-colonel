@@ -11,10 +11,10 @@ This workbook holds the **8 open architecture and research decisions** (`D1`–`
 
 | ID | Topic | Status | Recommended Default | Target ADR | Config Impact |
 | :-: | :--- | :--- | :--- | :--- | :--- |
-| **D1** | `call-for-data-app` Contract & HF Namespace | `open` | Reconcile `v0.1-draft` JSONL export; publish under `Hackers-in-the-Loop` or `iamMrDuncan` | `ADR-0003` | `configs/project.yaml`, `configs/publishing/huggingface.yaml`, `schemas/call_for_data_submission.schema.json` |
-| **D2** | Base Model Track & Parameter Sizes | `open` | Dual-track: `Qwen3-8B` (pilot) + `Qwen3-32B` or `Qwen3-Coder-30B-A3B` (flagship) | `ADR-0004` | `configs/training/sft_baseline.yaml`, `configs/training/rlvr_grpo.yaml` |
-| **D3** | Target Kernel DSLs & GPU Hardware Matrix | `open` | Tier 1 (H100/B200) + Tier 2 (DGX Spark) + Tier 3 (P100/consumer `llama.cpp`); CUDA + Triton + CUTLASS primary | `ADR-0005` | `configs/project.yaml`, `configs/eval/suite.yaml` |
-| **D4** | Scraping Scope, SPDX Allowlist & Synthetic Budget | `open` | Strict 6-license SPDX allowlist; curated Tier-1 OSS repos + `KernelBook`/`FlashInfer-Trace` + execution-verified synthetic traces | `ADR-0006` | `configs/scraping/sources.yaml`, `configs/data_prep/pipeline.yaml` |
+| **D1** | `call-for-data-app` Contract & HF Namespace | `decided` ([ADR-0003](./decisions/ADR-0003-call-for-data-and-hf-namespace.md)) | `iamMrDuncan` HF namespace + `the-colonel` Collection; versioned JSONL batch export w/ mandatory SPDX | `ADR-0003` | `configs/project.yaml`, `configs/publishing/huggingface.yaml`, `schemas/call_for_data_submission.schema.json` |
+| **D2** | Base Model Track & Parameter Sizes | `decided` ([ADR-0004](./decisions/ADR-0004-base-model-track.md)) | `Nemotron-3.5-Bolt-E4B` pilot (+ optional looped-E4B ablation) → `Inkling 2 Mini` (Apache-2.0 looped MoE) flagship | `ADR-0004` | `configs/training/sft_baseline.yaml`, `configs/training/rlvr_grpo.yaml` |
+| **D3** | Target Kernel DSLs & GPU Hardware Matrix | `decided` ([ADR-0005](./decisions/ADR-0005-target-dsls-and-hardware-matrix.md)) | No custom DSL; full multi-vendor + legacy GPU + CPU SFT w/ hardware headers + capability-routed live RLVR | `ADR-0005` | `configs/project.yaml`, `configs/eval/suite.yaml` |
+| **D4** | Scraping Scope, SPDX Allowlist & Synthetic Budget | `decided` ([ADR-0006](./decisions/ADR-0006-data-sourcing-and-synthetic-policy.md)) | GitHub commit/PR/issue evolution + open-weights teachers + consented community traces; zero closed-API distillation; tiered exec gate | `ADR-0006` | `configs/scraping/sources.yaml`, `configs/data_prep/pipeline.yaml` |
 | **D5** | Post-Training Framework & RLVR Algorithm | `open` | Axolotl/LLaMA-Factory (SFT) → veRL or Prime-RL (multi-turn Dr. GRPO / DAPO) | `ADR-0007` | `configs/training/sft_baseline.yaml`, `configs/training/rlvr_grpo.yaml` |
 | **D6** | Disaggregated Sandbox & Anti-Reward-Hacking Judge | `open` | Dedicated verifier GPU pool + rootless Podman (`--network=none`) + AST banlist + randomized fuzzing | `ADR-0008` | `configs/sandbox/verifier.yaml` |
 | **D7** | Benchmark & Regression Evaluation Suite | `open` | KernelBench + TritonBench + FlashInfer-Bench + vLLM/SGLang/`llama.cpp` serving + LiveCodeBench/EvalPlus guardrails | `ADR-0009` | `configs/eval/suite.yaml` |
@@ -37,7 +37,7 @@ This workbook holds the **8 open architecture and research decisions** (`D1`–`
   1. Does `call-for-data-app` already persist submissions to Postgres/SQLite/S3/GitHub PRs, and what fields does its contributor license checkbox record today?
   2. Will external contributors submit raw `.cu`/`.py` files, GitHub PR URLs, or full benchmark bundles with hardware specs?
   3. Should datasets and models live under the exact same Hugging Face org, and do we want a public HF Collection linking `call-for-data-app` directly?
-- **ADR Graduation:** Record final schema mapping and HF namespace in `docs/decisions/ADR-0003-call-for-data-and-hf-namespace.md`.
+- **ADR Graduation:** **Decided** — locked in [`ADR-0003`](./decisions/ADR-0003-call-for-data-and-hf-namespace.md) (`iamMrDuncan` HF namespace + `the-colonel` Collection; versioned JSONL batch export with mandatory SPDX intake attestation, pending field sync against `~/github/call-for-data-app` before Phase 04).
 
 ---
 
@@ -56,7 +56,7 @@ This workbook holds the **8 open architecture and research decisions** (`D1`–`
   1. Is local deployment on **DGX Spark / single 24GB–48GB GPU** a primary user persona (favoring 8B dense + 30B-A3B MoE), or is maximum KernelBench `fast_2` accuracy on H100/B200 the #1 goal (favoring 32B dense)?
   2. What is our realistic GPU-hour budget for SFT + RLVR across both pilot and flagship runs?
   3. Do we want to release **both** the 8B and 32B/30B-A3B models publicly so community hardware can run at least one tier locally?
-- **ADR Graduation:** Record base model selection and sizing policy in `docs/decisions/ADR-0004-base-model-track.md`.
+- **ADR Graduation:** **Decided** — locked in [`ADR-0004`](./decisions/ADR-0004-base-model-track.md) (`Nemotron-3.5-Bolt-E4B` pilot + optional residual-gated looped-E4B ablation → `Inkling 2 Mini` Apache-2.0 looped-MoE flagship, with mandatory Phase 06 Inkling-2-Mini smoke test).
 
 ---
 
@@ -75,7 +75,7 @@ This workbook holds the **8 open architecture and research decisions** (`D1`–`
   1. Which exact GPUs do we have reliable access to for RLVR rollout verification (cloud H100/H200/L40S vs local DGX Spark/P100)?
   2. Should hardware specs (`sm_arch`, shared memory, bandwidth, warp size, tensor core support) be a **mandatory structured header** in every training prompt?
   3. How much dataset weight should go to `llama.cpp`/quantized inference kernels (e.g., `tensorless`-style custom formats) vs PyTorch/Triton/CUDA training/serving ops?
-- **ADR Graduation:** Lock target DSLs and hardware tiers in `docs/decisions/ADR-0005-target-dsls-and-hardware-matrix.md`.
+- **ADR Graduation:** **Decided** — locked in [`ADR-0005`](./decisions/ADR-0005-target-dsls-and-hardware-matrix.md) (No custom DSL; full multi-vendor + legacy GPU + CPU SFT with mandatory structured hardware headers + capability-routed live RLVR on on-hand & community devices).
 
 ---
 
@@ -94,7 +94,7 @@ This workbook holds the **8 open architecture and research decisions** (`D1`–`
   1. Are we enforcing a **strict open-weights-only policy** for any synthetic trace generation so no proprietary model ToS can ever challenge OSAID 1.0 compliance?
   2. Are there specific GitHub repositories, PR histories, or `tensorless`/HACK Lab experiments we should prioritize in `configs/scraping/sources.yaml`?
   3. What minimum execution filter should a synthetic SFT trace pass: compiles-only, correct-only, or strictly faster than PyTorch Eager (`speedup >= 1.0`)?
-- **ADR Graduation:** Lock data sourcing, SPDX, and synthetic policy in `docs/decisions/ADR-0006-data-sourcing-and-synthetic-policy.md`.
+- **ADR Graduation:** **Decided** — locked in [`ADR-0006`](./decisions/ADR-0006-data-sourcing-and-synthetic-policy.md) (GitHub evolution mining + open-weights teacher distillation + consented community agent traces via `call-for-data-app`; zero closed-API distillation or encrypted thinking capture; tiered quality gate with mandatory Thermite execution rejection sampling for synthetic kernels).
 
 ---
 
