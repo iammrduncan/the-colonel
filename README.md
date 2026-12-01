@@ -2,7 +2,7 @@
 
 **Open-source kernel and inference optimization post-trained model, data engine, verifier sandbox, and evaluation harness.**
 
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE) [![Discord](https://img.shields.io/badge/Discord-Join%20Community-5865F2?logo=discord&logoColor=white)](https://discord.gg/3Qs2uejUf9)
 
 The Colonel is a fully open-source (**OSAID 1.0 / Apache-2.0**) research and engineering repository for post-training language models to synthesize, optimize, and verify GPU kernels and LLM inference engines across modern datacenter GPUs (H100/H200/B200), compact clusters (DGX Spark), and legacy/budget GPUs (e.g., Tesla P100 SM60, L40S, consumer GPUs).
 
@@ -113,7 +113,9 @@ the-colonel/
 └── tests/                 # Stdlib unittest suite
 ```
 
-## Contributing & License
+## Community, Contributing & License
+
+Join the community on **[Discord](https://discord.gg/3Qs2uejUf9)** to discuss kernel & inference optimization, share benchmarks or hardware workers, and coordinate on open datasets.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for code guidelines, `call-for-data-app` data submission standards, and our Architecture Decision Record (ADR) workflow.
 
