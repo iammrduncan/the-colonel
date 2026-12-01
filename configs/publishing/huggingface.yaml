@@ -1,7 +1,8 @@
-# Public Hugging Face dataset and model publishing configuration (OSAID 1.0 aligned).
-version: "0.1"
+# Public Hugging Face dataset and model publishing configuration (ADR-0003, ADR-0004, ADR-0009).
+version: "0.2"
 namespace: "iamMrDuncan"
-namespace_note: "Template namespace pending ADR D1 confirmation (iamMrDuncan vs Hackers-in-the-Loop vs dedicated org)."
+collection: "the-colonel"
+namespace_note: "Accepted in ADR-0003 (iamMrDuncan personal namespace + public the-colonel HF Collection)."
 license: Apache-2.0
 private: false
 
@@ -46,18 +47,29 @@ datasets:
     croissant_enabled: true
     public: true
 
+  - id: multi-hw-bench
+    repo_id: "iamMrDuncan/the-colonel-multi-hw-bench"
+    stage: phase-08
+    description: "Strictly held-out multi-vendor, legacy GPU, serving, and CPU SIMD benchmark suite (ADR-0009)."
+    format: parquet
+    croissant_enabled: true
+    public: true
+
+# Public flagship Apache-2.0 releases (ADR-0004).
+# Pilot checkpoints derived from nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16 inherit OpenMDW-1.1
+# and are kept internal or explicitly attributed under OpenMDW-1.1 if ever shared.
 models:
-  - id: colonel-8b
-    repo_id: "iamMrDuncan/the-colonel-8b"
-    base_model: "Qwen/Qwen3-8B"
-    stage: phase-11
+  - id: colonel-inkling-2-mini-sft
+    repo_id: "iamMrDuncan/the-colonel-inkling-2-mini-sft"
+    base_model: "thinkingmachines/Inkling-2-Mini"
+    stage: phase-07
     license: Apache-2.0
     include_model_index: true
     public: true
 
-  - id: colonel-32b
-    repo_id: "iamMrDuncan/the-colonel-32b"
-    base_model: "Qwen/Qwen3-32B"
+  - id: colonel-inkling-2-mini
+    repo_id: "iamMrDuncan/the-colonel-inkling-2-mini"
+    base_model: "thinkingmachines/Inkling-2-Mini"
     stage: phase-11
     license: Apache-2.0
     include_model_index: true

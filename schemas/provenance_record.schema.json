@@ -84,6 +84,21 @@
       "items": {
         "type": "string"
       }
+    },
+    "parent_sha": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{7,40}|n/a)$"
+    },
+    "pr_url": {
+      "type": "string"
+    },
+    "teacher_model_id": {
+      "type": "string",
+      "description": "Open-weights teacher model ID if back-translated or synthetically generated (ADR-0006)."
+    },
+    "execution_verified": {
+      "type": "boolean",
+      "description": "True when verified via live compile, correctness, and timing on a Thermite worker."
     }
   }
 }

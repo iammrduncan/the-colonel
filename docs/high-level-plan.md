@@ -37,9 +37,9 @@ Every phase has its own machine-readable planning document under `docs/phases/` 
 
 | # | Phase ID | Phase Document | Status | Depends On | Primary Outputs | Recommended Skill(s) |
 | :-: | :--- | :--- | :--- | :--- | :--- | :--- |
-| 01 | `phase-01` | [High-Level Plan & Architecture Rubber-Ducking](./phases/01-high-level-plan.md) | `in_progress` | — | `docs/research-directive.md`, `docs/high-level-plan.md`, `docs/rubber-ducking.md`, seed ADRs | `colonel-rubber-duck`, `colonel-phase-planner` |
+| 01 | `phase-01` | [High-Level Plan & Architecture Rubber-Ducking](./phases/01-high-level-plan.md) | `completed` | — | `docs/research-directive.md`, `docs/high-level-plan.md`, `docs/rubber-ducking.md`, `ADR-0001`–`ADR-0009` | `colonel-rubber-duck`, `colonel-phase-planner` |
 | 02 | `phase-02` | [Repository Scaffold & Local Control Plane](./phases/02-repo-scaffold.md) | `completed` | `phase-01` | `src/the_colonel/`, `configs/`, `schemas/`, `.agents/skills/`, `scripts/check.sh`, `tests/`, `paper/` | `colonel-phase-planner` |
-| 03 | `phase-03` | [Implementation Research & Stack Selection](./phases/03-implementation-research.md) | `planned` | `phase-01`, `phase-02` | Literature/tooling memos, finalized ADRs (`D1`–`D8`), locked base model & RLVR framework | `colonel-research-scout`, `colonel-rubber-duck` |
+| 03 | `phase-03` | [Implementation Research & Stack Selection](./phases/03-implementation-research.md) | `planned` | `phase-01`, `phase-02` | Empirical baseline spikes (`Nemotron-3.5-Bolt-E4B`, `Inkling-2-Mini`), Thermite v1 plugin spec, SPDX audit | `colonel-research-scout`, `colonel-rubber-duck` |
 | 04 | `phase-04` | [Data Scraping & `call-for-data-app` Ingestion](./phases/04-data-scraping.md) | `planned` | `phase-02`, `phase-03` | SPDX-audited scraped corpora, `call-for-data-app` ingestion snapshots, raw HF manifests | `colonel-data-curator`, `colonel-research-scout` |
 | 05 | `phase-05` | [Data Prep, Synthetic Traces & HF Datasets](./phases/05-data-prep.md) | `planned` | `phase-04` | Deduped/decontaminated Parquet datasets, execution-verified SFT traces, Croissant Dataset Cards | `colonel-data-curator` |
 | 06 | `phase-06` | [Post-Training Pipeline & Disaggregated Sandbox](./phases/06-post-training-pipeline.md) | `planned` | `phase-03`, `phase-05` | SFT & multi-turn RLVR configs, isolated GPU verifier pool, red-teamed anti-reward-hacking judge | `colonel-training-ops` |
@@ -53,30 +53,30 @@ Every phase has its own machine-readable planning document under `docs/phases/` 
 
 ## 3. Open Data & Hugging Face Publishing Matrix
 
-Every dataset artifact generated during The Colonel's lifecycle is designed to be published publicly on Hugging Face under the selected namespace (see [Decision D1](./rubber-ducking.md#d1-call-for-data-app-schema-contract--hugging-face-namespace), configured in `configs/publishing/huggingface.yaml`).
+Every dataset artifact generated during The Colonel's lifecycle is published publicly on Hugging Face under **`iamMrDuncan`** in the **`the-colonel` HF Collection** (locked in [`ADR-0003`](./decisions/ADR-0003-call-for-data-and-hf-namespace.md), configured in `configs/publishing/huggingface.yaml`).
 
-| HF Artifact Slug (Template) | Produced In | Contents & Format | License / Provenance | Quality & Hygiene Gate |
+| HF Artifact Slug | Produced In | Contents & Format | License / Provenance | Quality & Hygiene Gate |
 | :--- | :--- | :--- | :--- | :--- |
-| `<org>/the-colonel-raw-manifests` | Phase 04 | Source repo URLs, pinned commit SHAs, SPDX metadata, file paths (`Parquet` + `JSONL`) | Apache-2.0 / per-row SPDX allowlist | 100% SPDX allowlist pass (`colonel scrape`) |
-| `<org>/the-colonel-community-call-for-data` | Phase 04 | Validated community submissions from `call-for-data-app` (kernel pairs, PR diffs, profiler traces, quant/serving recipes) | Per-submission SPDX (`Apache-2.0`/`MIT`/`BSD`/`CC-BY-4.0`) | Schema + license + PII/secret scan (`colonel ingest`) |
-| `<org>/the-colonel-curated-kernels` | Phase 05 | AST-parsed, exact+MinHash deduped, benchmark-decontaminated kernels across CUDA, Triton, CUTLASS, ThunderKittens, `llama.cpp` | Permissive SPDX + `provenance_record` columns | Zero benchmark leaks; valid Croissant JSON-LD |
-| `<org>/the-colonel-sft-traces` | Phase 05 | Execution-verified PyTorch→kernel pairs and multi-turn compiler/profiler repair traces (`Parquet`) | Apache-2.0 (synthetic) + upstream attribution | 100% compile + numerical correctness pass in sandbox |
-| `<org>/the-colonel-rlvr-trajectories` | Phase 07 | Rollout trajectories, compiler diagnostics, timing rewards, and anti-hacking audit flags (`Parquet`) | Apache-2.0 | Sanitized logs; reproducible against pinned `experiment_manifest` |
-| `<org>/the-colonel-8b` & `<org>/the-colonel-32b` | Phase 11 | Final BF16 safetensors, SFT intermediate checkpoints, FP8/GGUF quantized variants (incl. legacy/desktop targets) | Apache-2.0 | OSAID 1.0 audit pass + `model-index` synced from `results/` |
+| `iamMrDuncan/the-colonel-raw-manifests` | Phase 04 | Source repo URLs, pinned commit SHAs, optimization PR/commit metadata, SPDX headers (`Parquet` + `JSONL`) | Apache-2.0 / per-row SPDX allowlist | 100% SPDX allowlist pass (`colonel scrape`) |
+| `iamMrDuncan/the-colonel-community-call-for-data` | Phase 04 | Validated community submissions & consented agent traces from `call-for-data-app` | Per-submission SPDX (`Apache-2.0`/`MIT`/`BSD`/`CC-BY-4.0`) | Schema + license + PII/secret scan (`colonel ingest`) |
+| `iamMrDuncan/the-colonel-curated-kernels` | Phase 05 | AST-validated, deduped, decontaminated multi-vendor, legacy GPU & CPU SIMD kernels | Permissive SPDX + `provenance_record` columns | Zero benchmark leaks; valid Croissant JSON-LD |
+| `iamMrDuncan/the-colonel-sft-traces` | Phase 05 | Back-translated GitHub optimization diffs, consented community traces, & execution-verified open-weights teacher traces | Apache-2.0 (synthetic) + upstream attribution | Tiered gate (`ADR-0006`): synthetic kernels 100% Thermite verified |
+| `iamMrDuncan/the-colonel-rlvr-trajectories` | Phase 07 | Rollout trajectories, compiler diagnostics, timing rewards, and anti-hacking audit flags (`Parquet`) | Apache-2.0 | Sanitized logs; reproducible against pinned `experiment_manifest` |
+| `iamMrDuncan/the-colonel-multi-hw-bench` | Phase 08 | Strictly held-out multi-vendor, legacy GPU, serving (`llama.cpp`/vLLM/SGLang), & CPU SIMD benchmark suite | Apache-2.0 | Decontaminated (`ADR-0009`), constant-harness verified |
+| `iamMrDuncan/the-colonel-inkling-2-mini` (& `-sft`) | Phases 07 & 11 | Flagship `thinkingmachines/Inkling-2-Mini` SFT + RLVR weights & LoRA adapters (pilot `Nemotron-3.5-Bolt-E4B` internal or explicitly `OpenMDW-1.1`) | Apache-2.0 (flagship) | OSAID 1.0 audit pass + `model-index` synced from `results/` |
 
 ---
 
 ## 4. Compute & Hardware Topology Strategy
 
-Post-training kernel models fails catastrophically when training and untrusted GPU code execution share the same devices (illegal memory accesses trigger sticky CUDA context faults that crash FSDP/NCCL collectives). Our compute topology separates concerns cleanly:
+Post-training kernel models fails catastrophically when training and untrusted GPU code execution share the same devices (illegal memory accesses trigger sticky CUDA/HIP context faults that crash training). Our compute topology (locked in [`ADR-0004`](./decisions/ADR-0004-base-model-track.md), [`ADR-0005`](./decisions/ADR-0005-target-dsls-and-hardware-matrix.md), [`ADR-0007`](./decisions/ADR-0007-post-training-framework-and-rlvr.md), and [`ADR-0008`](./decisions/ADR-0008-execution-sandbox-and-judge.md)) separates concerns cleanly:
 
-1. **Dual-Track Model Sizing (Fast-Iterate + Flagship):**
-   - **Pilot Track (`~8B`, e.g., Qwen3-8B):** Validates data mixtures, SFT sequence packing, multi-turn RLVR reward shaping, and sandbox stability quickly on `1× (8×H100/H200)` or rented spot nodes at $<25\%$ of flagship cost.
-   - **Flagship Track (`~30B–32B`, e.g., Qwen3-32B / Qwen3-Coder-30B-A3B / QwQ-32B):** Runs only after the 8B track clears compile-rate, speedup, and anti-reward-hacking gates on `2–4× (8×H100 80GB or 8×H200 141GB)` nodes.
-2. **Disaggregated Execution Verification Pool:**
-   - Dedicated verification GPUs physically separated from training nodes, serving an RPC/queue verification endpoint (inspired by `Thermite`'s independent judge and `Prime-RL`'s async verifier).
-   - **Tier 1 Verifiers:** H100 (SM90a) / B200 (SM100) / L40S (SM89) worker pool for datacenter CUDA/Triton/CUTLASS/ThunderKittens rollouts.
-   - **Tier 2 & 3 Local Lab Verifiers ("HACK Lab"):** 3× NVIDIA DGX Spark and legacy Tesla P100 (SM60) / consumer GPUs for constant-harness benchmarking of desktop serving and `llama.cpp`/quantized kernels.
+1. **Dual-Track Compact Looped-Transformer Sizing (Pilot + Flagship):**
+   - **Pilot Track (`v0.1`):** `nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16` (8B total / 4B effective, `OpenMDW-1.1`) validates data prep, Thermite verification, reward shaping, and benchmarks cheaply—plus an optional controlled residual-gated looped-E4B ablation (`v0.1-loop`).
+   - **Flagship Track (`v1.0`):** Thinking Machines Lab's **`thinkingmachines/Inkling-2-Mini`** (**Apache-2.0**, ~26.4B total / ~3.4B active / ~5.4B effective 3× looped MoE, 1M context) trained via **Unsloth + TRL** heavy SFT (16-bit loop message gates) → **TRL `AsyncGRPOTrainer`** (attention-only LoRA `r=32`, Dr. GRPO/DAPO, 4–6 turns, decoupled async vLLM rollout worker), scaling down to 2 GPUs or compact DGX Spark clusters.
+2. **Disaggregated Multi-Hardware Execution Pool (Thermite v1 Plugin):**
+   - A dedicated Phase 06 **Thermite v1 RLVR plugin / OpenEnv adapter & kernel-verification kit** routes untrusted candidate kernels by capability tag across physically separated hardware pools—spanning **NVIDIA** (H100/H200/B200, DGX Spark, legacy P100 SM60/consumer), **AMD ROCm**, **Apple Silicon (Metal/MLX)**, and **CPU SIMD** (`AVX2`/`AVX-512`/`NEON`).
+   - **Tiered Worker Trust (`ADR-0008`):** Trusted lab/cloud Thermite workers drive primary live RLVR; community workers enforce canary baseline calibration, clamped speedups, and redundant spot-checks.
 3. **Local CPU Control Plane:**
    - Planning, schema checks, static AST screening, decontamination prototyping, metric aggregation, and LaTeX table export run locally with zero GPU cost (`bash scripts/check.sh`).
 
@@ -98,11 +98,6 @@ Post-training kernel models fails catastrophically when training and untrusted G
 
 ## 6. Immediate Zero-to-Hero Next Actions
 
-1. **Run Local Sanity Checks:** Verify the repository control plane passes offline:
-   ```bash
-   bash scripts/check.sh
-   PYTHONPATH=src python3 -m the_colonel status
-   ```
-2. **Rubber-Duck Open Decisions (`D1`–`D8`):** Work through [`docs/rubber-ducking.md`](./rubber-ducking.md) interactively using the `colonel-rubber-duck` skill to lock in HF namespace, base model track, GPU matrix, RLVR framework, and paper target, minting ADRs in [`docs/decisions/`](./decisions/README.md).
-3. **Sync Local Sibling Contracts:** Reconcile `schemas/call_for_data_submission.schema.json` against `~/github/call-for-data-app` and check any desired style sync against `~/github/fxbot/docs/research-directive.md`.
-4. **Close Phase 01 and Enter Phase 03:** Once ADRs (`D1`–`D8`) are logged and sibling repo sync is complete (Phase 02 is already `completed` with `bash scripts/check.sh` green), mark `phase-01` `completed` via `colonel-phase-planner` and launch [Phase 03: Implementation Research](./phases/03-implementation-research.md).
+1. **Phase 01 & Phase 02 Complete:** Architectural decisions `D1`–`D7` are locked in [`ADR-0003`](./decisions/ADR-0003-call-for-data-and-hf-namespace.md)–[`ADR-0009`](./decisions/ADR-0009-benchmark-and-eval-suite.md) (`D8` deferred to Phase 09/10), `configs/` & `schemas/` are synced, and `bash scripts/check.sh` passes.
+2. **Enter Phase 03 — Implementation Research & Empirical Spikes:** Activate `colonel-research-scout` against [Phase 03](./phases/03-implementation-research.md) to benchmark unmodified `Nemotron-3.5-Bolt-E4B` & `Inkling-2-Mini` baselines, design the Phase 06 **Thermite v1 RLVR plugin / kernel-verification kit**, prototype GitHub commit/PR evolution mining, and audit every source repo's SPDX headers via GitHub API.
+3. **Reconcile `call-for-data-app` Contract Before Phase 04:** Mount `~/github/call-for-data-app` and freeze `schemas/call_for_data_submission.schema.json` (`v0.1-draft` → `v1.0`) before launching Phase 04 community ingestion.

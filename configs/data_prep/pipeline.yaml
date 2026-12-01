@@ -14,10 +14,12 @@ stages:
 
   - name: ast_syntax_check
     enabled: true
-    description: "Verify Python/Triton AST parsability and CUDA/C++/MLIR structural integrity via tree-sitter/ast."
+    description: "Verify Python/Triton AST parsability and multi-vendor C/C++/CUDA/HIP/Metal/OpenCL/MLIR structural integrity plus secret/PII scrubbing."
     params:
-      languages: [python, triton, cuda, cpp, mlir]
+      languages: [python, triton, cuda, hip, metal, opencl, c, cpp, mlir]
       drop_unparseable: true
+      scrub_secrets_and_pii: true
+      forbid_closed_encrypted_thinking: true
 
   - name: exact_dedup
     enabled: true
@@ -36,16 +38,18 @@ stages:
 
   - name: execution_filter
     enabled: true
-    description: "Verify kernel pairs and synthetic optimization traces inside disaggregated execution sandbox."
+    description: "Tiered quality gate (ADR-0006): mandatory Thermite execution rejection sampling for synthetic open-weights teacher kernels; AST/SPDX/diff scoring for offline multi-vendor/legacy OSS commits."
     params:
       sandbox_config: "configs/sandbox/verifier.yaml"
+      mandatory_for_synthetic_teacher_kernels: true
       require_compile: true
       require_correctness: true
       min_speedup_for_sft: 1.05
+      allowed_teacher_policy: open_weights_only
 
   - name: decontamination
     enabled: true
-    description: "Eliminate exact and n-gram overlap against held-out kernel and coding benchmarks."
+    description: "Eliminate exact and n-gram overlap against held-out kernel, multi-hardware, and coding benchmarks."
     params:
       ngram_size: 13
       min_overlap_ratio: 0.2
@@ -54,6 +58,7 @@ stages:
         - TritonBench
         - FlashInfer-Bench
         - MultiKernelBench
+        - Colonel-Multi-HW-Bench
         - EvalPlus
         - LiveCodeBench
 

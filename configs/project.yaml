@@ -15,12 +15,18 @@ project:
       local_path_hint: "~/github/call-for-data-app"
       schema_contract: "schemas/call_for_data_submission.schema.json"
       contract_version: "v0.1-draft"
-      reconciliation_status: "pending_sibling_sync"
+      handoff_format: "versioned_jsonl_batch"
+      reconciliation_status: "pending_phase_04_sibling_sync"
+    thermite_v1:
+      repository: "https://github.com/iammrduncan/thermite"
+      role: "disaggregated_multi_hardware_rlvr_plugin_and_judge"
+      plugin_status: "planned_phase_06_deliverable"
 
 huggingface:
-  # Confirm final namespace in ADR (D1): iamMrDuncan vs Hackers-in-the-Loop vs dedicated org
+  # Locked in ADR-0003 (D1)
   namespace_template: "iamMrDuncan"
-  namespace_status: "TBD"
+  namespace_status: "accepted (ADR-0003)"
+  collection: "the-colonel"
   public_by_default: true
   osaid_version: "1.0"
 
@@ -33,28 +39,41 @@ spdx_allowlist:
   - NCSA
 
 target_hardware_tiers:
-  datacenter_flagship:
+  nvidia_datacenter:
     - name: "NVIDIA H100 80GB SXM"
       sm_arch: "sm_90a"
     - name: "NVIDIA H200 141GB SXM"
       sm_arch: "sm_90a"
     - name: "NVIDIA B200 192GB"
       sm_arch: "sm_100"
-  compact_cluster:
+  nvidia_compact_and_legacy:
     - name: "NVIDIA DGX Spark"
       sm_arch: "sm_121"
-  legacy_and_budget:
     - name: "NVIDIA Tesla P100 16GB"
       sm_arch: "sm_60"
     - name: "NVIDIA L40S 48GB"
       sm_arch: "sm_89"
     - name: "NVIDIA RTX 4090 24GB"
       sm_arch: "sm_89"
+  amd_rocm:
+    - name: "AMD Instinct MI300X"
+      sm_arch: "gfx942"
+    - name: "AMD Radeon RX 7900 XTX"
+      sm_arch: "gfx1100"
+  apple_silicon:
+    - name: "Apple M-Series Unified Memory"
+      sm_arch: "apple_m4"
+  cpu_simd:
+    - name: "x86-64 AVX-512 / AMX"
+      sm_arch: "avx512"
+    - name: "ARM64 NEON / SVE"
+      sm_arch: "neon"
 
 decontamination_benchmarks:
   - KernelBench
   - TritonBench
   - FlashInfer-Bench
   - MultiKernelBench
+  - Colonel-Multi-HW-Bench
   - EvalPlus
   - LiveCodeBench

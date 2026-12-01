@@ -1,31 +1,50 @@
-# Stage 2: Multi-turn RLVR recipe (veRL / Prime-RL compatible schema)
-run_name: "the-colonel-qwen3-8b-rlvr-drgrpo-v0"
+# Stage 2: Async multi-turn RLVR recipe (ADR-0004, ADR-0007, ADR-0008)
+# Modeled on proven harness-hub/Inkling-2-Mini-pi-adapted recipe:
+# TRL AsyncGRPOTrainer + attention-only LoRA (r=32) + async vLLM rollout worker
+# + Phase 06 Thermite v1 OpenEnv/RLVR plugin across heterogeneous hardware workers.
+run_name: "the-colonel-inkling-2-mini-rlvr-async-drgrpo-v1"
 stage: rlvr
-framework: verl
+framework: trl
 algorithm: dr_grpo
 seed: 42
 
 model:
-  base_model: "iamMrDuncan/the-colonel-qwen3-8b-sft-v0"
-  reference_model: "iamMrDuncan/the-colonel-qwen3-8b-sft-v0"
+  base_model: "iamMrDuncan/the-colonel-inkling-2-mini-sft"
+  reference_model: "iamMrDuncan/the-colonel-inkling-2-mini-sft"
+  total_params_b: 26.4
+  active_params_b: 3.4
   license: Apache-2.0
   torch_dtype: bfloat16
+
+peft:
+  method: lora
+  r: 32
+  lora_alpha: 32
+  lora_dropout: 0.05
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
 
 data:
   dataset_refs:
     # RLVR prompt and reference-test split derived from the public curated-kernels corpus
     - "iamMrDuncan/the-colonel-curated-kernels"
+  require_hardware_prompt_header: true
   max_prompt_len: 4096
-  max_response_len: 12288
+  max_response_len: 32768
 
 rlvr:
+  trainer: AsyncGRPOTrainer
+  scale_out_fallbacks: [skyrl, miles]
   group_size: 8
-  max_turns: 4
+  max_turns: 6
+  weight_sync_steps: 1
   turn_feedback_sources:
     - compiler_diagnostics
     - correctness_summary
-    - cuda_event_timing
-    - ncu_bottleneck_hints
+    - synchronized_event_timing
   turn_discount_gamma: 0.9
   # Dr. GRPO / DAPO stability knobs
   length_normalization: constant
@@ -34,9 +53,20 @@ rlvr:
   kl_coef: 0.01
   dynamic_sampling: true
   rollout_engine: vllm
+  vllm_serve_flags:
+    - "--enable-lora"
+    - "--max-lora-rank 32"
+    - "--enable-auto-tool-choice"
+    - "--tool-call-parser inkling"
+    - "--reasoning-parser inkling"
   rollout_temperature: 0.8
 
 reward:
+  curriculum_stages:
+    - name: stage_a_compile_and_correctness
+      speedup_weight: 0.0
+    - name: stage_b_speedup_optimization
+      speedup_weight: 0.7
   compile_fail: 0.0
   compile_pass: 0.1
   correct_pass: 0.3
@@ -46,25 +76,26 @@ reward:
   hack_penalty: -1.0
 
 optimization:
-  total_steps: 1000
-  learning_rate: 1.0e-6
-  batch_size: 64
-  ppo_mini_batch_size: 32
+  total_steps: 200
+  learning_rate: 2.0e-5
+  batch_size: 32
+  ppo_mini_batch_size: 16
   max_grad_norm: 1.0
 
 distributed:
-  strategy: fsdp2
-  num_nodes: 2
-  gpus_per_node: 8
-  gpu_model: "NVIDIA H100 80GB SXM"
+  strategy: async_decoupled_vllm_trainer
+  num_nodes: 1
+  gpus_per_node: 2
+  gpu_model: "NVIDIA H100 / B200 / DGX Spark (1 vLLM rollout + 1 trainer)"
   disaggregated_verifier: true
-  verifier_gpus: 8
-  verifier_gpu_model: "NVIDIA H100 80GB SXM"
+  verifier_backend: thermite_v1_plugin
+  verifier_gpus: 4
+  verifier_gpu_model: "Heterogeneous Thermite v1 pool (NVIDIA / AMD / Apple / CPU)"
 
 sandbox_config_ref: "configs/sandbox/verifier.yaml"
 
 logging:
-  report_to: wandb
-  logging_steps: 5
+  report_to: tensorboard
+  logging_steps: 1
   save_steps: 50
   eval_steps: 50

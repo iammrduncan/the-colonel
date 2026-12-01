@@ -41,14 +41,14 @@ Conduct focused, evidence-backed technical research across SOTA kernel post-trai
 
 ## Detailed Workstreams & Checklist
 
-- [ ] Reconcile `~/github/call-for-data-app` export schema and lock HF namespace (`D1` → `ADR-0003`); update `schemas/call_for_data_submission.schema.json` and `configs/publishing/huggingface.yaml`.
-- [ ] Compare candidate Apache-2.0 base models (8B pilot + 30B-A3B/32B flagship) on compile/correctness priors, context length, and vLLM rollout tok/s (`D2` → `ADR-0004`).
-- [ ] Finalize target DSL weights and hardware tier prompt format across H100/B200, DGX Spark, and P100/consumer `llama.cpp` (`D3` → `ADR-0005`).
-- [ ] Audit every repo/dataset in `configs/scraping/sources.yaml` via GitHub API `licenseInfo` and confirm open-weights synthetic trace teacher policy (`D4` → `ADR-0006`).
-- [ ] Evaluate SFT (`Axolotl` vs `LLaMA-Factory`) and multi-turn RLVR (`veRL` vs `Prime-RL`) on a 1-node prototype; lock trainer + Dr. GRPO/DAPO recipe (`D5` → `ADR-0007`).
-- [ ] Specify disaggregated execution sandbox architecture, worker protocol, timeouts, and red-team exploit test list (`D6` → `ADR-0008`).
-- [ ] Lock benchmark suites, sample counts (`k`, turns `T`), and regression gate tolerances (`D7` → `ADR-0009`) plus paper/release cadence (`D8` → `ADR-0010`).
-- [ ] Update `configs/project.yaml`, `configs/scraping/sources.yaml`, `configs/training/*.yaml`, `configs/sandbox/verifier.yaml`, and `configs/eval/suite.yaml` to reflect all accepted ADRs.
+- [ ] Reconcile `~/github/call-for-data-app` export schema (`v0.1-draft` → `v1.0`) per [`ADR-0003`](../decisions/ADR-0003-call-for-data-and-hf-namespace.md) and confirm contributor SPDX attestation & `agent_session_trace` fields.
+- [ ] Run empirical zero-shot baseline probes on `nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16` and `thinkingmachines/Inkling-2-Mini` (`ADR-0004`) across KernelBench L1–L2 + multi-vendor syntax sanity checks to establish starting compile/correctness priors and vLLM tok/s.
+- [ ] Prototype GitHub commit/PR/issue evolution mining (`CommitPack` / `R2E-Gym` back-translation pattern, `ADR-0006`) and audit every source repo in `configs/scraping/sources.yaml` (NVIDIA, AMD ROCm, Apple MLX, `llama.cpp`, CPU SIMD) via GitHub API `licenseInfo` + file-header scans.
+- [ ] Benchmark OpenRouter open-weights teacher models (DeepSeek, Kimi, Qwen) on commit back-translation & multi-turn trace quality per dollar (`ADR-0006`).
+- [ ] Spike **Unsloth + TRL/PEFT** SFT (verifying 16-bit `message_gate.down_proj` stability) and **TRL `AsyncGRPOTrainer`** (attention-only LoRA `r=32` + vLLM `--enable-lora --tool-call-parser inkling`) on `thinkingmachines/Inkling-2-Mini` (`ADR-0007`), documenting fallback triggers for `SkyRL`/`Miles`.
+- [ ] Draft the concrete technical specification for the Phase 06 **Thermite v1 RLVR plugin (OpenEnv adapter) & cross-vendor kernel-verification kit**, including canary baseline calibration & community spot-check protocol (`ADR-0008`).
+- [ ] Design v1.0 task taxonomy & strict decontamination fingerprints for the open **Colonel Multi-Hardware Holdout Suite** (`iamMrDuncan/the-colonel-multi-hw-bench`, `ADR-0009`).
+- [ ] Update `paper/references.bib` and verify `bash scripts/check.sh` + `colonel scrape --dry-run` + `colonel train --dry-run` pass cleanly.
 
 ## Concrete Deliverables & Artifact Paths
 

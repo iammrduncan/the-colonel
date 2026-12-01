@@ -77,7 +77,8 @@
         "optimization_pr",
         "profiler_trace",
         "quantization_recipe",
-        "inference_config"
+        "inference_config",
+        "agent_session_trace"
       ]
     },
     "target_dsl": {
@@ -89,6 +90,13 @@
         "cutlass",
         "cute",
         "thunderkittens",
+        "hip",
+        "rocm",
+        "metal",
+        "mlx",
+        "vulkan",
+        "opencl",
+        "cpu_simd",
         "llama_cpp",
         "vllm",
         "sglang",
@@ -100,15 +108,19 @@
       "additionalProperties": false,
       "required": ["gpu_model", "sm_arch"],
       "properties": {
+        "vendor": {
+          "type": "string",
+          "enum": ["nvidia", "amd", "apple", "intel", "arm", "multi", "unknown"]
+        },
         "gpu_model": {
           "type": "string",
           "minLength": 1,
-          "description": "e.g. NVIDIA H100 80GB SXM, NVIDIA Tesla P100 16GB, NVIDIA DGX Spark."
+          "description": "e.g. NVIDIA H100 80GB SXM, NVIDIA Tesla P100 16GB, NVIDIA DGX Spark, AMD MI300X, Apple M4 Max, Xeon AVX-512."
         },
         "sm_arch": {
           "type": "string",
-          "pattern": "^(sm_[0-9]{2,3}[a-z]?|gfx[0-9a-z]+|cpu|unknown)$",
-          "description": "Compute architecture tag (e.g. sm_90a, sm_100, sm_60)."
+          "pattern": "^(sm_[0-9]{2,3}[a-z]?|gfx[0-9a-z]+|apple_m[0-9a-z_]*|avx2|avx512|amx|neon|sve|sme|cpu|unknown)$",
+          "description": "Compute architecture / ISA tag (e.g. sm_90a, sm_60, gfx942, apple_m4, avx512, neon)."
         },
         "vram_gb": {
           "type": "number",
@@ -146,6 +158,10 @@
         },
         "profiler_trace": {
           "type": "string"
+        },
+        "session_trace": {
+          "type": "string",
+          "description": "Consented, PII/secret-scrubbed community agent session transcript (never encrypted closed thinking blocks)."
         },
         "config_body": {
           "type": "string"

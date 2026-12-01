@@ -42,11 +42,11 @@
     },
     "framework": {
       "type": "string",
-      "enum": ["axolotl", "llama_factory", "verl", "prime_rl", "trl", "openrlhf", "skyrl"]
+      "enum": ["unsloth", "trl", "skyrl", "miles", "axolotl", "llama_factory", "verl", "prime_rl", "openrlhf"]
     },
     "algorithm": {
       "type": "string",
-      "enum": ["sft", "grpo", "dr_grpo", "dapo", "rloo"]
+      "enum": ["sft", "grpo", "dr_grpo", "dapo", "rloo", "async_grpo"]
     },
     "gpu_topology": {
       "type": "object",

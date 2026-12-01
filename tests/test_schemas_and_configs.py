@@ -32,24 +32,24 @@ class TestSchemasAndConfigs(unittest.TestCase):
 
     def test_experiment_manifest_schema_valid_and_invalid(self) -> None:
         valid_manifest = {
-            "run_id": "run-sft-qwen3-8b-001",
+            "run_id": "run-sft-inkling-2-mini-001",
             "stage": "sft",
-            "base_model": "Qwen/Qwen3-8B",
+            "base_model": "thinkingmachines/Inkling-2-Mini",
             "dataset_refs": ["iamMrDuncan/the-colonel-curated-kernels@v0.1"],
-            "framework": "axolotl",
+            "framework": "unsloth",
             "algorithm": "sft",
             "gpu_topology": {
                 "gpu_model": "NVIDIA H100 80GB SXM",
                 "num_nodes": 1,
-                "gpus_per_node": 8,
+                "gpus_per_node": 2,
                 "verifier_gpus": 0,
             },
             "sandbox_config_ref": "configs/sandbox/verifier.yaml",
             "seed": 42,
-            "git_commit": "16e7ce2",
+            "git_commit": "71c898d",
             "started_at": "2026-12-01T02:00:00Z",
             "artifacts": {
-                "checkpoint_uri": "hf://iamMrDuncan/the-colonel-8b-sft",
+                "checkpoint_uri": "hf://iamMrDuncan/the-colonel-inkling-2-mini-sft",
             },
         }
         self.assertEqual(validate_instance(valid_manifest, "experiment_manifest", self.root), [])
@@ -59,6 +59,55 @@ class TestSchemasAndConfigs(unittest.TestCase):
         invalid["seed"] = -5
         errs = validate_instance(invalid, "experiment_manifest", self.root)
         self.assertGreaterEqual(len(errs), 2)
+
+    def test_multi_vendor_submission_and_benchmark_schemas(self) -> None:
+        submission = {
+            "schema_version": "v0.1-draft",
+            "id": "cfd-2026-0042-apple-metal",
+            "submitted_at": "2026-12-01T05:00:00Z",
+            "contributor": {"handle": "hacker1", "license_attestation": True},
+            "spdx_license": "MIT",
+            "category": "agent_session_trace",
+            "target_dsl": "metal",
+            "target_hardware": {
+                "vendor": "apple",
+                "gpu_model": "Apple M4 Max",
+                "sm_arch": "apple_m4",
+            },
+            "payload": {
+                "title": "Metal RMSNorm optimization trace",
+                "session_trace": "Turn 1: profiled simdgroup reductions...",
+            },
+            "provenance": {"source_uri": "https://example.org/session/42"},
+        }
+        self.assertEqual(
+            validate_instance(submission, "call_for_data_submission", self.root), []
+        )
+
+        bench = {
+            "run_id": "multi-hw-apple-m4-001",
+            "timestamp": "2026-12-01T05:10:00Z",
+            "stage": "rlvr",
+            "model_id": "iamMrDuncan/the-colonel-inkling-2-mini",
+            "base_model": "thinkingmachines/Inkling-2-Mini",
+            "suite": "colonel_multi_hw_bench",
+            "hardware": {
+                "gpu_model": "Apple M4 Max",
+                "sm_arch": "apple_m4",
+                "driver": "macOS-15.2",
+                "cuda_version": "metal-3.2",
+                "count": 1,
+            },
+            "eval_protocol": {
+                "max_turns": 6,
+                "samples_k": 1,
+                "sampling_mode": "multi_turn",
+            },
+            "tasks_evaluated": 40,
+            "metrics": {"compile_rate": 0.9, "correct_rate": 0.8, "fast_1": 0.6},
+            "config_sha256": "a" * 64,
+        }
+        self.assertEqual(validate_instance(bench, "benchmark_result", self.root), [])
 
     def test_training_recipe_validation_and_gpu_estimation(self) -> None:
         sft_cfg = load_yaml(self.root / "configs" / "training" / "sft_baseline.yaml")
@@ -74,14 +123,14 @@ class TestSchemasAndConfigs(unittest.TestCase):
         self.assertTrue(any("disaggregated_verifier" in e for e in broken_errs))
         self.assertTrue(any("hack_penalty" in e for e in broken_errs))
 
-        est_8b = estimate_gpu_requirements(sft_cfg)
-        est_32b = estimate_gpu_requirements(rlvr_cfg, param_billions=32.0)
-        self.assertEqual(est_8b["estimated_params_b"], 8.0)
+        est_sft = estimate_gpu_requirements(sft_cfg)
+        est_rlvr = estimate_gpu_requirements(rlvr_cfg)
+        self.assertEqual(est_sft["estimated_params_b"], 26.4)
         self.assertGreater(
-            est_32b["estimated_cluster_vram_gb"],
-            est_8b["estimated_cluster_vram_gb"],
+            est_rlvr["estimated_cluster_vram_gb"],
+            est_sft["estimated_cluster_vram_gb"],
         )
-        self.assertEqual(est_32b["verifier_gpus"], 8)
+        self.assertEqual(est_rlvr["verifier_gpus"], 4)
 
 
 if __name__ == "__main__":

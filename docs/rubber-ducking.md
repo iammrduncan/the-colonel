@@ -15,10 +15,10 @@ This workbook holds the **8 open architecture and research decisions** (`D1`–`
 | **D2** | Base Model Track & Parameter Sizes | `decided` ([ADR-0004](./decisions/ADR-0004-base-model-track.md)) | `Nemotron-3.5-Bolt-E4B` pilot (+ optional looped-E4B ablation) → `Inkling 2 Mini` (Apache-2.0 looped MoE) flagship | `ADR-0004` | `configs/training/sft_baseline.yaml`, `configs/training/rlvr_grpo.yaml` |
 | **D3** | Target Kernel DSLs & GPU Hardware Matrix | `decided` ([ADR-0005](./decisions/ADR-0005-target-dsls-and-hardware-matrix.md)) | No custom DSL; full multi-vendor + legacy GPU + CPU SFT w/ hardware headers + capability-routed live RLVR | `ADR-0005` | `configs/project.yaml`, `configs/eval/suite.yaml` |
 | **D4** | Scraping Scope, SPDX Allowlist & Synthetic Budget | `decided` ([ADR-0006](./decisions/ADR-0006-data-sourcing-and-synthetic-policy.md)) | GitHub commit/PR/issue evolution + open-weights teachers + consented community traces; zero closed-API distillation; tiered exec gate | `ADR-0006` | `configs/scraping/sources.yaml`, `configs/data_prep/pipeline.yaml` |
-| **D5** | Post-Training Framework & RLVR Algorithm | `open` | Axolotl/LLaMA-Factory (SFT) → veRL or Prime-RL (multi-turn Dr. GRPO / DAPO) | `ADR-0007` | `configs/training/sft_baseline.yaml`, `configs/training/rlvr_grpo.yaml` |
-| **D6** | Disaggregated Sandbox & Anti-Reward-Hacking Judge | `open` | Dedicated verifier GPU pool + rootless Podman (`--network=none`) + AST banlist + randomized fuzzing | `ADR-0008` | `configs/sandbox/verifier.yaml` |
-| **D7** | Benchmark & Regression Evaluation Suite | `open` | KernelBench + TritonBench + FlashInfer-Bench + vLLM/SGLang/`llama.cpp` serving + LiveCodeBench/EvalPlus guardrails | `ADR-0009` | `configs/eval/suite.yaml` |
-| **D8** | Technical Paper Format & Release Cadence | `open` | arXiv LaTeX technical report + blog companion + staged public dataset/checkpoint drops | `ADR-0010` | `paper/main.tex`, `configs/publishing/huggingface.yaml` |
+| **D5** | Post-Training Framework & RLVR Algorithm | `decided` ([ADR-0007](./decisions/ADR-0007-post-training-framework-and-rlvr.md)) | Unsloth/TRL SFT (16-bit loop gates) → TRL `AsyncGRPOTrainer` (LoRA r=32 attn, Dr. GRPO/DAPO, 4–6 turns, vLLM + Thermite plugin) | `ADR-0007` | `configs/training/sft_baseline.yaml`, `configs/training/rlvr_grpo.yaml` |
+| **D6** | Disaggregated Sandbox & Anti-Reward-Hacking Judge | `decided` ([ADR-0008](./decisions/ADR-0008-execution-sandbox-and-judge.md)) | Thermite v1 RLVR plugin/kit + tiered worker trust (canary + spot-checks) + fast-loop event timing & AST/fuzz untouchable judge | `ADR-0008` | `configs/sandbox/verifier.yaml` |
+| **D7** | Benchmark & Regression Evaluation Suite | `decided` ([ADR-0009](./decisions/ADR-0009-benchmark-and-eval-suite.md)) | KernelBench/TritonBench/FlashInfer-Bench + open Colonel Multi-Hardware Holdout Suite; `pass@1` + multi-turn `T=6`; `<=2.0` pp LiveCodeBench/EvalPlus gate | `ADR-0009` | `configs/eval/suite.yaml` |
+| **D8** | Technical Paper Format & Release Cadence | `leaning` (deferred → Phase 09/10) | Share public X/Twitter progress updates as we go; defer formal paper venue, release cadence & quant bundle until eval results are in | `ADR-0010` (deferred) | `paper/main.tex`, `configs/publishing/huggingface.yaml` |
 
 ---
 
@@ -113,7 +113,7 @@ This workbook holds the **8 open architecture and research decisions** (`D1`–`
   1. Will our training cluster be single-node (`1×8 H100/H200`) or multi-node (`2–4×8 H100/H200`), and do we prefer FSDP2 simplicity over Megatron-Core?
   2. How many repair/optimization turns per episode (`4`, `6`, or `8`) strike the best balance between discovery and rollout cost?
   3. Should reward shaping heavily weight speedup vs `torch.compile` immediately, or use a curriculum (Phase A: compile + correctness; Phase B: speedup vs Eager & `torch.compile`)?
-- **ADR Graduation:** Lock SFT/RLVR stack and reward schedule in `docs/decisions/ADR-0007-post-training-framework-and-rlvr.md`.
+- **ADR Graduation:** **Decided** — locked in [`ADR-0007`](./decisions/ADR-0007-post-training-framework-and-rlvr.md) (Unsloth/TRL heavy SFT → TRL `AsyncGRPOTrainer` with attention-only LoRA `r=32`, Dr. GRPO/DAPO, 4–6 turns, two-stage reward curriculum, vLLM async rollouts, and dedicated Phase 06 Thermite v1 plugin/kit).
 
 ---
 
@@ -132,7 +132,7 @@ This workbook holds the **8 open architecture and research decisions** (`D1`–`
   1. Should we reuse or directly integrate patterns from **`iammrduncan/thermite`** (Landlock + untouchable judge runner) for the verification worker?
   2. Do we need full **`ncu` (Nsight Compute)** hardware counter feedback inside RLVR turns (richer signal, slower runtime) or lightweight CUDA-event timing + occupancy stats during training, reserving `ncu` for Phase 05 synthetic traces and Phase 08 benchmarking?
   3. What exact wall-clock timeout (`30s` compile, `15s` run) and memory limit (`16 GB` host RAM, dedicated GPU slice) match our target workloads?
-- **ADR Graduation:** Lock sandbox architecture and cheat-detection policy in `docs/decisions/ADR-0008-execution-sandbox-and-judge.md`.
+- **ADR Graduation:** **Decided** — locked in [`ADR-0008`](./decisions/ADR-0008-execution-sandbox-and-judge.md) (Dedicated Phase 06 Thermite v1 RLVR plugin/kit, tiered worker trust with canary calibration & spot-checks, ephemeral isolation, and fast-loop compile/fuzz/timing telemetry with offline deep profiling).
 
 ---
 
@@ -151,7 +151,7 @@ This workbook holds the **8 open architecture and research decisions** (`D1`–`
   1. Which single benchmark metric is our headline North Star for the paper abstract (`KernelBench fast_1` on H100, `FlashInfer-Bench` serving speedup, or multi-tier speedup including DGX Spark / P100)?
   2. Should we include a dedicated **HACK Lab / `benchmarks.iammrduncan.com` holdout suite** of real `llama.cpp`/P100/DGX Spark tasks curated from `call-for-data-app` (held out strictly from training)?
   3. How many samples `k` (`pass@1`, `pass@5`, multi-turn `T=1..8`) will we standardize across baseline and post-trained runs?
-- **ADR Graduation:** Lock benchmark matrix and regression thresholds in `docs/decisions/ADR-0009-benchmark-and-eval-suite.md`.
+- **ADR Graduation:** **Decided** — locked in [`ADR-0009`](./decisions/ADR-0009-benchmark-and-eval-suite.md) (Dual-headline public kernel suites + open held-out Colonel Multi-Hardware Suite, single-turn `pass@1` + multi-turn `T=6` + `pass@5` on KernelBench, and `<= 2.0` pp LiveCodeBench/EvalPlus release gate).
 
 ---
 
@@ -169,4 +169,4 @@ This workbook holds the **8 open architecture and research decisions** (`D1`–`
   1. Do we want to release the curated datasets publicly **immediately after Phase 05** (building community momentum around `call-for-data-app`) or hold everything for one coordinated launch?
   2. Who should be listed in paper acknowledgments / community contributor credits for `call-for-data-app` submissions?
   3. Besides BF16 weights on Hugging Face, which quantized formats (GGUF Q4_K_M/Q8_0, FP8, `tensorless`/PN3) are mandatory on launch day?
-- **ADR Graduation:** Lock paper target and release cadence in `docs/decisions/ADR-0010-paper-and-release-cadence.md`.
+- **Working Leaning (Deferred to Phase 09/10):** Do not over-commit paper venue, big-bang vs. staged drop cadence, or launch-day quantization matrix during Phase 01. Share open progress updates on **X/Twitter** as milestones land, and revisit `D8` to mint `docs/decisions/ADR-0010-paper-and-release-cadence.md` at the **Phase 09 exit gate** once measured baseline vs. post-trained results are in hand.

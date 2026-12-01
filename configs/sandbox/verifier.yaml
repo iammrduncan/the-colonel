@@ -1,16 +1,43 @@
-# Disaggregated execution sandbox and anti-reward-hacking judge configuration.
-# Follows Thermite-style untouchable judge boundaries: candidate code NEVER shares
-# process space, GPU context, or filesystem write access with the trainer or grader.
-version: "0.1"
+# Disaggregated execution sandbox and anti-reward-hacking judge configuration (ADR-0008).
+# Dispatches untrusted kernels through a dedicated Phase 06 Thermite v1 RLVR plugin &
+# kernel-verification kit: candidate code NEVER shares process space, GPU context, or
+# filesystem write access with the trainer or grader.
+version: "0.2"
+
+thermite_plugin:
+  enabled: true
+  status: "phase_06_deliverable"
+  adapter_interface: "openenv_trl_async_reward"
+  capability_routing: true
+  supported_device_tags:
+    - "nvidia-sm60"
+    - "nvidia-sm89"
+    - "nvidia-sm90a"
+    - "nvidia-sm100"
+    - "nvidia-sm121"
+    - "amd-rocm"
+    - "apple-metal"
+    - "cpu-simd"
+
+worker_trust_tiers:
+  tier1_trusted_lab_cloud:
+    live_rlvr_enabled: true
+    canary_calibration_required: true
+  tier2_community:
+    offline_synthetic_and_eval_enabled: true
+    live_rlvr_requires_canary_and_spot_check: true
+    canary_max_drift_pct: 5.0
+    max_reported_speedup_clamp: 4.0
+    redundant_spot_check_rate: 0.15
 
 isolation:
-  runtime: rootless_podman
+  runtime: rootless_podman_or_landlock
   remote_worker_pool: true
   network_mode: none
   read_only_rootfs: true
   tmpfs_size_mb: 1024
-  timeout_seconds: 90
-  compile_timeout_seconds: 45
+  timeout_seconds: 15
+  compile_timeout_seconds: 30
   memory_limit_mb: 24576
   cpu_quota_cores: 4
   ephemeral_subprocess_per_eval: true
@@ -73,6 +100,9 @@ timing:
   flush_l2_cache: true
   l2_flush_buffer_mb: 256
   use_cuda_events: true
+  multi_vendor_event_timers: [cuda_event, hip_event, metal_gpu_timestamp, cpu_perf_counter]
+  deep_profilers_in_rlvr_loop: false
+  offline_deep_profilers: [ncu, rocprof, perf, metal_counters]
   statistic: median
   baselines:
     - pytorch_eager

@@ -13,9 +13,21 @@ from the_colonel.scraping.spdx import is_allowed_spdx
 _PARAM_RE = re.compile(r"(\d+(?:\.\d+)?)\s*[bB]\b")
 
 VALID_FRAMEWORKS: frozenset[str] = frozenset(
-    {"axolotl", "llama_factory", "verl", "prime_rl", "trl", "openrlhf", "skyrl"}
+    {
+        "unsloth",
+        "trl",
+        "skyrl",
+        "miles",
+        "axolotl",
+        "llama_factory",
+        "verl",
+        "prime_rl",
+        "openrlhf",
+    }
 )
-VALID_ALGORITHMS: frozenset[str] = frozenset({"sft", "grpo", "dr_grpo", "dapo", "rloo"})
+VALID_ALGORITHMS: frozenset[str] = frozenset(
+    {"sft", "grpo", "dr_grpo", "dapo", "rloo", "async_grpo"}
+)
 
 
 def infer_param_billions(model_name: str, default: float = 8.0) -> float:
@@ -134,7 +146,12 @@ def estimate_gpu_requirements(
     """Estimate training + verification GPU count and aggregate VRAM requirements."""
     model = recipe.get("model", {})
     base_model = str(model.get("base_model", "unknown"))
-    params_b = param_billions if param_billions is not None else infer_param_billions(base_model)
+    if param_billions is not None:
+        params_b = param_billions
+    elif "total_params_b" in model:
+        params_b = float(model["total_params_b"])
+    else:
+        params_b = infer_param_billions(base_model)
     stage = str(recipe.get("stage", "sft"))
 
     distributed = recipe.get("distributed", {})
@@ -143,9 +160,13 @@ def estimate_gpu_requirements(
     train_gpus = num_nodes * gpus_per_node
     verifier_gpus = int(distributed.get("verifier_gpus", 0)) if stage == "rlvr" else 0
 
-    # Rough bf16 FSDP2 footprint: 18 GB/B-params (weights + grads + AdamW fp32 states)
-    # RLVR adds reference model + vLLM rollout KV-cache overhead (~1.35x multiplier).
-    bytes_per_param_gb = 18.0 * (1.35 if stage == "rlvr" else 1.0)
+    # Full BF16 FSDP2 footprint: ~18 GB/B-params (weights + grads + AdamW fp32 states).
+    # LoRA/PEFT stores frozen base weights (~2 GB/B bf16) + small adapter states (~3.2 GB/B).
+    # RLVR adds reference/vLLM rollout KV-cache overhead (~1.35x multiplier).
+    peft = recipe.get("peft", {})
+    is_peft = isinstance(peft, dict) and str(peft.get("method", "")).lower() in {"lora", "qlora"}
+    base_bytes_per_param_gb = 3.2 if is_peft else 18.0
+    bytes_per_param_gb = base_bytes_per_param_gb * (1.35 if stage == "rlvr" else 1.0)
     activation_multiplier = 1.25
     total_vram_gb = round(params_b * bytes_per_param_gb * activation_multiplier, 1)
     vram_per_train_gpu_gb = round(total_vram_gb / max(train_gpus, 1), 1)

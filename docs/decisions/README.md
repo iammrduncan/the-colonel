@@ -12,12 +12,12 @@ This directory holds immutable, numbered Architecture Decision Records for **The
 | [ADR-0004](./ADR-0004-base-model-track.md) | Dual-Track Base Models (`Nemotron-3.5-Bolt-E4B` Pilot + `Inkling 2 Mini` Flagship) | `accepted` | 2026-12-01 | D2 / Phases 01, 03, 06–08, 10–11 |
 | [ADR-0005](./ADR-0005-target-dsls-and-hardware-matrix.md) | Multi-Vendor, Legacy GPU & CPU Target Surface (No Custom DSL, Heavy SFT + Capability-Routed RLVR) | `accepted` | 2026-12-01 | D3 / Phases 01, 03–08 |
 | [ADR-0006](./ADR-0006-data-sourcing-and-synthetic-policy.md) | GitHub Evolution Mining, Open-Weights Teachers, Consented Traces & Tiered Quality Gate | `accepted` | 2026-12-01 | D4 / Phases 01, 03–05, 10–11 |
+| [ADR-0007](./ADR-0007-post-training-framework-and-rlvr.md) | Unified Unsloth/TRL SFT & TRL `AsyncGRPOTrainer` Multi-Turn RLVR Stack | `accepted` | 2026-12-01 | D5 / Phases 01, 03, 06–07 |
+| [ADR-0008](./ADR-0008-execution-sandbox-and-judge.md) | Disaggregated Thermite v1 RLVR Plugin, Tiered Worker Trust & Fast-Loop Untouchable Judge | `accepted` | 2026-12-01 | D6 / Phases 01, 05–09 |
+| [ADR-0009](./ADR-0009-benchmark-and-eval-suite.md) | Dual-Headline Constant-Harness Benchmarks, Multi-Hardware Holdout Suite & Coding Regression Gate | `accepted` | 2026-12-01 | D7 / Phases 01, 05, 08–11 |
 
 ## Upcoming Decisions (From `docs/rubber-ducking.md`)
 
-- `ADR-0007`: Post-Training Framework & RLVR Algorithm (`D5`)
-- `ADR-0008`: Disaggregated Execution Sandbox & Anti-Reward-Hacking Judge (`D6`)
-- `ADR-0009`: Benchmark & Regression Evaluation Suite (`D7`)
 - `ADR-0010`: Technical Paper Target Format & Release Cadence (`D8`)
 
 ## Lifecycle & Rules

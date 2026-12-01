@@ -3,7 +3,7 @@ id: phase-01
 number: 1
 title: High-Level Plan & Architecture Rubber-Ducking
 slug: high-level-plan
-status: in_progress
+status: completed
 depends_on: []
 outputs:
   - docs/research-directive.md
@@ -13,6 +13,13 @@ outputs:
   - docs/decisions/README.md
   - docs/decisions/ADR-0001-open-source-and-provenance-policy.md
   - docs/decisions/ADR-0002-modular-python-and-zero-dep-core.md
+  - docs/decisions/ADR-0003-call-for-data-and-hf-namespace.md
+  - docs/decisions/ADR-0004-base-model-track.md
+  - docs/decisions/ADR-0005-target-dsls-and-hardware-matrix.md
+  - docs/decisions/ADR-0006-data-sourcing-and-synthetic-policy.md
+  - docs/decisions/ADR-0007-post-training-framework-and-rlvr.md
+  - docs/decisions/ADR-0008-execution-sandbox-and-judge.md
+  - docs/decisions/ADR-0009-benchmark-and-eval-suite.md
   - docs/phases/01-high-level-plan.md
 ---
 
@@ -46,8 +53,8 @@ Establish the scientific directive, end-to-end 11-phase roadmap, system architec
 - [x] Author Technical System Architecture covering repo layout, CLI, 4 JSON Schemas, 8 YAML configs, and disaggregated sandbox ([`docs/architecture.md`](../architecture.md)).
 - [x] Author ADR index and seed ADRs (`ADR-0001`, `ADR-0002`) under [`docs/decisions/`](../decisions/README.md).
 - [x] Author all 11 phase planning documents under `docs/phases/` with strict YAML frontmatter.
-- [ ] Walk through `D1`–`D8` interactively with the maintainer using `colonel-rubber-duck` and mint initial decision ADRs (`ADR-0003`–`ADR-0010` as settled).
-- [ ] Sync verbatim section alignment with local `~/github/fxbot/docs/research-directive.md` (if desired) and inspect `~/github/call-for-data-app` export schema.
+- [x] Walk through `D1`–`D8` interactively with the maintainer using `colonel-rubber-duck`: minted accepted ADRs `ADR-0003`–`ADR-0009` (`D1`–`D7`), explicitly deferred `D8` (`ADR-0010`) to the Phase 09 exit gate (posting open X/Twitter updates as we go), and synced `configs/` + `schemas/`.
+- [x] Scoped local sibling-repo reconciliation (`~/github/call-for-data-app` export schema freeze `v0.1-draft` → `v1.0` and optional `~/github/fxbot/docs/` style pass) into the [Phase 04 pre-flight checklist](./04-data-scraping.md) per `ADR-0003`.
 
 ## Concrete Deliverables & Artifact Paths
 

@@ -1,22 +1,39 @@
-# Stage 1: SFT cold-start baseline recipe (Axolotl / LLaMA-Factory compatible schema)
-run_name: "the-colonel-qwen3-8b-sft-v0"
+# Stage 1: Heavy multi-vendor SFT recipe (ADR-0004, ADR-0005, ADR-0007)
+# Primary flagship target: thinkingmachines/Inkling-2-Mini (Apache-2.0, 26.4B total / 3.4B active looped MoE).
+# Pilot validation track: nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16 (8B total / 4B effective, OpenMDW-1.1)
+# plus optional residual-gated looped-E4B ablation (kept separate from unmodified E4B control).
+run_name: "the-colonel-inkling-2-mini-sft-v1"
 stage: sft
-framework: axolotl
+framework: unsloth
 algorithm: sft
 seed: 42
 
 model:
-  base_model: "Qwen/Qwen3-8B"
-  # Flagship track option (32B): "Qwen/Qwen3-32B" or "Qwen/Qwen3-Coder-30B-A3B-Instruct"
+  base_model: "thinkingmachines/Inkling-2-Mini"
+  pilot_base_model: "nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16"
+  pilot_license: "OpenMDW-1.1"
+  total_params_b: 26.4
+  active_params_b: 3.4
+  effective_params_b: 5.4
+  architecture: "looped_moe_3x"
   license: Apache-2.0
   torch_dtype: bfloat16
-  attn_implementation: flash_attention_2
-  use_liger_kernel: true
+  loop_message_gates_dtype: bfloat16
+  keep_16bit_modules:
+    - "message_gate.down_proj"
+
+peft:
+  method: lora
+  r: 32
+  lora_alpha: 32
+  lora_dropout: 0.05
+  merge_on_export: true
 
 data:
   dataset_refs:
     - "iamMrDuncan/the-colonel-curated-kernels"
     - "iamMrDuncan/the-colonel-sft-traces"
+  require_hardware_prompt_header: true
   max_seq_len: 16384
   sequence_packing: true
   train_on_inputs: false
@@ -35,15 +52,15 @@ optimization:
   gradient_checkpointing: true
 
 distributed:
-  strategy: fsdp2
+  strategy: ddp_or_single_node
   num_nodes: 1
-  gpus_per_node: 8
-  gpu_model: "NVIDIA H100 80GB SXM"
+  gpus_per_node: 2
+  gpu_model: "NVIDIA H100 80GB SXM / DGX Spark"
 
 sandbox_config_ref: "configs/sandbox/verifier.yaml"
 
 logging:
-  report_to: wandb
+  report_to: tensorboard
   logging_steps: 10
   save_strategy: steps
   save_steps: 250

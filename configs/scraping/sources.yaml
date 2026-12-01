@@ -1,6 +1,12 @@
-# Tiered open-source data sources for scraping and ingestion.
+# Tiered open-source data sources for scraping and ingestion (ADR-0005, ADR-0006).
 # Every enabled source MUST carry a license in configs/project.yaml spdx_allowlist.
-version: "0.1"
+# GitHub sources are mined for commit histories, optimization PR diffs, issues, and docs.
+version: "0.2"
+git_history_mining:
+  enabled: true
+  extract_commit_diffs: true
+  extract_pr_discussions: true
+  extract_issues_and_docs: true
 sources:
   - id: flash-attention
     kind: github_repo
@@ -52,18 +58,18 @@ sources:
     url: "https://github.com/vllm-project/vllm"
     spdx_license: Apache-2.0
     tier: tier1_gold
-    dsls: [cuda, triton, vllm]
+    dsls: [cuda, hip, triton, cpu_simd, vllm]
     enabled: true
-    notes: "PagedAttention, quantization kernels, and inference engine optimization PRs."
+    notes: "PagedAttention, quantization kernels, ROCm/CPU backends, and optimization PRs."
 
   - id: sglang
     kind: github_repo
     url: "https://github.com/sgl-project/sglang"
     spdx_license: Apache-2.0
     tier: tier1_gold
-    dsls: [cuda, triton, sglang]
+    dsls: [cuda, hip, triton, sglang]
     enabled: true
-    notes: "RadixAttention, sgl-kernel, and speculative decoding kernels."
+    notes: "RadixAttention, sgl-kernel, ROCm kernels, and speculative decoding PRs."
 
   - id: liger-kernel
     kind: github_repo
@@ -79,7 +85,7 @@ sources:
     url: "https://github.com/pytorch/pytorch"
     spdx_license: BSD-3-Clause
     tier: tier1_gold
-    dsls: [triton, cuda]
+    dsls: [triton, cuda, hip, cpu_simd]
     enabled: true
     notes: "Scoped strictly to torch/_inductor codegen templates and kernel lowering."
 
@@ -88,9 +94,36 @@ sources:
     url: "https://github.com/ggml-org/llama.cpp"
     spdx_license: MIT
     tier: tier1_gold
-    dsls: [cuda, llama_cpp]
+    dsls: [cuda, hip, metal, vulkan, opencl, cpu_simd, llama_cpp]
     enabled: true
-    notes: "GGML quantized CUDA/C++ kernels spanning legacy Pascal (SM60) through Blackwell."
+    notes: "GGML quantized kernels spanning legacy Pascal (SM60), Blackwell, ROCm, Metal, Vulkan, OpenCL, and CPU SIMD."
+
+  - id: rocm-composable-kernel
+    kind: github_repo
+    url: "https://github.com/ROCm/composable_kernel"
+    spdx_license: MIT
+    tier: tier1_gold
+    dsls: [hip, rocm]
+    enabled: true
+    notes: "AMD ROCm/HIP MFMA and tile-level GEMM/attention kernels across CDNA/RDNA."
+
+  - id: apple-mlx
+    kind: github_repo
+    url: "https://github.com/ml-explore/mlx"
+    spdx_license: MIT
+    tier: tier1_gold
+    dsls: [metal, mlx, cpu_simd]
+    enabled: true
+    notes: "Apple Silicon Metal Shading Language (MSL) and MLX quantized/attention kernels."
+
+  - id: intel-onednn
+    kind: github_repo
+    url: "https://github.com/uxlfoundation/oneDNN"
+    spdx_license: Apache-2.0
+    tier: tier1_gold
+    dsls: [cpu_simd, opencl]
+    enabled: true
+    notes: "CPU SIMD (AVX2/AVX-512/AMX/NEON) and OpenCL/SYCL deep learning primitives."
 
   - id: gpumode-kernelbook
     kind: hf_dataset
@@ -115,6 +148,6 @@ sources:
     url: "local://~/github/call-for-data-app/exports"
     spdx_license: Apache-2.0
     tier: tier2_community
-    dsls: [cuda, ptx, triton, cutlass, cute, thunderkittens, llama_cpp, vllm, sglang, mlir]
+    dsls: [cuda, ptx, triton, cutlass, cute, thunderkittens, hip, rocm, metal, mlx, vulkan, opencl, cpu_simd, llama_cpp, vllm, sglang, mlir]
     enabled: true
-    notes: "Community submissions from call-for-data-app; each row validated against schemas/call_for_data_submission.schema.json and SPDX allowlist."
+    notes: "Consented community kernel drops & agent session traces from call-for-data-app; validated against schemas/call_for_data_submission.schema.json and SPDX allowlist."
