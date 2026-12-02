@@ -175,29 +175,46 @@ class TestSchemasAndConfigs(unittest.TestCase):
 
         sources = load_sources(repo_root=self.root)
         by_id = {src.id: src for src in sources}
-        self.assertEqual(len(sources), 517)
+        self.assertEqual(len(sources), 841)
         self.assertEqual(len(by_id), len(sources), msg="Duplicate source IDs in sources.yaml")
         norm_urls = [src.url.rstrip("/").lower() for src in sources]
         self.assertEqual(len(set(norm_urls)), len(norm_urls), msg="Duplicate URLs in sources.yaml")
         enabled_sources = [src for src in sources if src.enabled]
-        self.assertEqual(len(enabled_sources), 417)
-        for src in sources:
-            self.assertTrue(src.corpus_role, msg=f"Source '{src.id}' missing corpus_role")
-            self.assertTrue(src.why_included, msg=f"Source '{src.id}' missing why_included")
-        self.assertEqual(by_id["triton-puzzles"].spdx_license, "Apache-2.0")
-        for quarantined_id in (
+        self.assertEqual(len(enabled_sources), 699)
+        quarantined_ids = (
             "gpumode-kernelbook",
             "flashinfer-trace",
             "makora-triton-gpu-latency",
-        ):
+            "hf-hpc-gpt",
+            "hf-gpumode-triton-permissive",
+            "edwixx-triton-code-dataset",
+        )
+        pilot_sources = [
+            src for src in sources if not src.enabled and src.id not in quarantined_ids
+        ]
+        self.assertEqual(len(pilot_sources), 136)
+        project_cfg = load_yaml(self.root / "configs" / "project.yaml")
+        allowlist = set(project_cfg["spdx_allowlist"])
+        for src in sources:
+            self.assertTrue(src.corpus_role, msg=f"Source '{src.id}' missing corpus_role")
+            self.assertTrue(src.why_included, msg=f"Source '{src.id}' missing why_included")
+            if src.id not in quarantined_ids:
+                self.assertIn(
+                    src.spdx_license,
+                    allowlist,
+                    msg=f"Non-quarantined source '{src.id}' has non-allowlisted SPDX '{src.spdx_license}'",
+                )
+        self.assertEqual(by_id["triton-puzzles"].spdx_license, "Apache-2.0")
+        for quarantined_id in quarantined_ids:
             self.assertFalse(
                 by_id[quarantined_id].enabled,
                 msg=f"Quarantined source '{quarantined_id}' must stay disabled",
             )
         self.assertFalse(by_id["axera-pulsar2-wheels"].enabled)
-        self.assertFalse(by_id["intel-llvm-sycl"].enabled)
+        self.assertEqual(by_id["axera-pulsar2-wheels"].spdx_license, "Apache-2.0")
+        self.assertFalse(by_id["rocm-rocwmma-retired"].enabled)
         openreview_sources = [src for src in sources if "openreview.net" in src.url.lower()]
-        self.assertEqual(len(openreview_sources), 17)
+        self.assertEqual(len(openreview_sources), 18)
         for src in openreview_sources:
             self.assertFalse(
                 src.enabled,
@@ -227,15 +244,44 @@ class TestSchemasAndConfigs(unittest.TestCase):
             "hf-ultrascale-playbook",
             "riscv-v-spec",
             "paper-mooncake-tos",
+            # Wave 4 promoted existing pilots (6)
+            "intel-llvm-sycl",
+            "khronos-sycl-docs",
+            "rocm-libraries",
+            "axera-ax-samples",
+            "amd-geak",
+            "amd-apex",
+            # Wave 4 flagship adopt additions across all 5 gap-fill tracks
+            "blake-snc-sm121-kernels",
+            "neroued-ninfer",
+            "metalworking-book",
+            "rigel-metal4-tensor-kernels",
+            "amd-gpu-mr-isa-xml",
+            "intel-sycl-tla",
+            "intel-syclkittens",
+            "book-data-parallel-cpp-2e",
+            "axera-axdiffusion-cpp",
+            "cuassembler",
+            "v100-skinny",
+            "hf-guychuk-kernel-opt-rl",
+            "hf-kernix-ncu-dataset",
+            "apple-metal-perf",
+            "intel-pti-gpu",
         ):
             self.assertTrue(by_id[promoted_id].enabled, msg=f"Expected '{promoted_id}' enabled")
         raw_cfg = load_yaml(self.root / "configs" / "scraping" / "sources.yaml")
-        self.assertEqual(raw_cfg["version"], "0.6")
+        self.assertEqual(raw_cfg["version"], "0.7")
         raw_sources = raw_cfg["sources"]
+        raw_by_id = {item["id"]: item for item in raw_sources}
         for item in raw_sources:
             url = item["url"]
             if item["kind"] in ("github_repo", "hf_dataset") or url.startswith(
-                ("https://github.com/", "https://gitlab.com/", "https://huggingface.co/")
+                (
+                    "https://github.com/",
+                    "https://gitlab.com/",
+                    "https://gitlab.freedesktop.org/",
+                    "https://huggingface.co/",
+                )
             ):
                 sha = item.get("commit_sha", "")
                 self.assertRegex(
@@ -243,7 +289,73 @@ class TestSchemasAndConfigs(unittest.TestCase):
                     r"^[0-9a-f]{40}$",
                     msg=f"Source '{item['id']}' missing valid 40-char pinned commit_sha",
                 )
-        project_cfg = load_yaml(self.root / "configs" / "project.yaml")
+        # Wave 4 promoted pilot glob & SHA regression gates
+        self.assertEqual(
+            raw_by_id["intel-llvm-sycl"]["commit_sha"],
+            "f6ba891684dc55cbcf664ca9bcdb9ced3d137f85",
+        )
+        self.assertIn("sycl/test-e2e/ESIMD/**/*.cpp", raw_by_id["intel-llvm-sycl"]["include_globs"])
+        self.assertIn("third-party/**", raw_by_id["intel-llvm-sycl"]["exclude_globs"])
+
+        self.assertEqual(
+            raw_by_id["khronos-sycl-docs"]["commit_sha"],
+            "5a5d02217eb6a55fea4472a9397ad6c570f8d528",
+        )
+        self.assertIn("adoc/**/*.adoc", raw_by_id["khronos-sycl-docs"]["include_globs"])
+        for req_excl in (
+            "COPYRIGHT.txt",
+            "adoc/chapters/copyright-spec.adoc",
+            "adoc/fonts/**",
+            "**/*.pdf",
+        ):
+            self.assertIn(req_excl, raw_by_id["khronos-sycl-docs"]["exclude_globs"])
+
+        self.assertEqual(
+            raw_by_id["rocm-libraries"]["commit_sha"],
+            "63f2afbb81349c1040505c293d03eb51eb137490",
+        )
+        self.assertEqual(raw_by_id["rocm-libraries"]["spdx_license"], "MIT")
+        for req_incl in (
+            "projects/rocwmma/library/**",
+            "projects/hipblaslt/library/**",
+            "projects/rocprim/rocprim/**",
+        ):
+            self.assertIn(req_incl, raw_by_id["rocm-libraries"]["include_globs"])
+        self.assertIn("projects/hipblaslt/deps/**", raw_by_id["rocm-libraries"]["exclude_globs"])
+
+        self.assertEqual(
+            raw_by_id["axera-ax-samples"]["commit_sha"],
+            "fb48e229fe481901a7b0440aae3565ea8b63ad7d",
+        )
+        for img_glob in ("**/*.jpg", "**/*.jpeg", "**/*.png"):
+            self.assertIn(img_glob, raw_by_id["axera-ax-samples"]["exclude_globs"])
+
+        self.assertIn("**/*.pt", raw_by_id["amd-geak"]["exclude_globs"])
+        self.assertIn(
+            "prompts/claude_code_gptoss20b_full_pipeline.txt",
+            raw_by_id["amd-apex"]["exclude_globs"],
+        )
+
+        # Wave 4 critical wheel-level quarantine & pilot rescope gate
+        pulsar_wheels = raw_by_id["axera-pulsar2-wheels"]
+        self.assertFalse(pulsar_wheels["enabled"])
+        self.assertEqual(pulsar_wheels["spdx_license"], "Apache-2.0")
+        self.assertIn("9.0/ax_kernels-0.1.0-py3-none-any.whl", pulsar_wheels["exclude_globs"])
+        self.assertIn(
+            "9.0/sgl_kernel_axera-0.1.0-py3-none-any.whl", pulsar_wheels["exclude_globs"]
+        )
+        self.assertTrue(
+            any("sglang_axera-0.5.18-py3-none-any.whl" in g for g in pulsar_wheels["include_globs"])
+        )
+
+        # Wave 4 pilot contamination/SPDX/dedup gates
+        self.assertFalse(raw_by_id["exo-cluster"]["enabled"])
+        self.assertIn("bench/vendor/**", raw_by_id["exo-cluster"]["exclude_globs"])
+        self.assertIn("lgpl-2.1", raw_by_id["bigcode-commitpackft"]["notes"])
+        self.assertIn("KernelBench", raw_by_id["hf-bytedance-cudallm-data"]["notes"])
+        self.assertIn("transformers", raw_by_id["hf-cuda-agent-ops-6k"]["notes"])
+        self.assertIn("b12x", raw_by_id["nvidia-hyperflare-inference"]["notes"])
+
         hw_tiers = project_cfg["target_hardware_tiers"]
         self.assertTrue(
             any(t["sm_arch"] == "sm_70" for t in hw_tiers["nvidia_compact_and_legacy"])
@@ -252,13 +364,15 @@ class TestSchemasAndConfigs(unittest.TestCase):
         self.assertTrue(any(t["sm_arch"] == "ax8860_axdsl" for t in hw_tiers["edge_npu"]))
         prod_kernels = filter_sources(sources, corpus_role="production_kernels")
         self.assertTrue(any(s.id == "flash-attention" for s in prod_kernels))
+        self.assertEqual(len(filter_sources(sources, corpus_role="debugging_and_agent_traces")), 40)
+        self.assertEqual(len(filter_sources(sources, corpus_role="optimization_evolution_diffs")), 27)
         courses = filter_sources(sources, kind="course_or_puzzle")
         self.assertTrue(any(s.id == "gpu-puzzles" for s in courses))
         isa_specs = filter_sources(sources, kind="isa_or_hw_spec")
-        self.assertEqual(len(isa_specs), 5)
+        self.assertEqual(len(isa_specs), 10)
         self.assertEqual(by_id["khronos-vulkan-docs"].kind, "isa_or_hw_spec")
         oa_papers = filter_sources(sources, kind="open_access_paper")
-        self.assertEqual(len(oa_papers), 23)
+        self.assertEqual(len(oa_papers), 54)
 
     def test_eval_suite_failure_analysis_guardrails(self) -> None:
         suite_cfg = load_yaml(self.root / "configs" / "eval" / "suite.yaml")
