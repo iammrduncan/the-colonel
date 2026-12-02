@@ -46,9 +46,9 @@ Assign every approved source one of the four canonical `source_tier` values:
 | Tier | Description | Examples |
 | :--- | :--- | :--- |
 | `tier1_gold` | Primary verified GPU/CPU kernel & inference libraries and canonical compiler/engine codebases. | FlashAttention, FlashInfer, Triton, CUTLASS, ThunderKittens, vLLM, SGLang, Liger-Kernel, PyTorch Inductor, `llama.cpp`, Composable Kernel, MLX, oneDNN. |
-| `tier2_community` | Open community kernel corpora, production trace datasets, and validated `call-for-data-app` drops. | `GPUMODE/KernelBook`, `FlashInfer-Trace`, `call-for-data-community` (`call-for-data-app`), verified GitHub optimization PRs, quantization recipes (`tensorless`). |
+| `tier2_community` | Open community kernel corpora, production trace datasets, and validated `call-for-data-app` drops. | `call-for-data-community` (`call-for-data-app`), verified GitHub optimization PRs, community engines & quantization recipes (`tensorless`, `Scream-P100`, `TensorFold`), permissive HF datasets (`nvidia/Nemotron-SFT-CUDA-v1`). |
 | `tier3_synthetic` | Execution-verified synthetic PyTorch-to-kernel pairs and multi-turn compiler/profiler reasoning traces (rejection-sampled on real hardware). | `synthetic_verified` SFT traces and verified RLVR trajectories. |
-| `tier4_literature` | Openly licensed systems/MLSys/OSDI/SOSP papers, technical engineering articles, open books/docs, and interactive GPU/Triton courses & puzzles (`CC-BY-4.0` / `MIT` / `Apache-2.0` / `BSD-*`). | `arxiv_paper`, `technical_article`, `open_docs_or_book`, `course_or_puzzle` artifacts and verified profiling/architecture guides. |
+| `tier4_literature` | Openly licensed systems/MLSys/OSDI/SOSP papers, technical engineering articles, open books/docs, formal ISA/hardware specs, and interactive GPU/Triton courses & puzzles (`CC-BY-4.0` / `MIT` / `Apache-2.0` / `BSD-*`). | `arxiv_paper`, `open_access_paper`, `technical_article`, `open_docs_or_book`, `isa_or_hw_spec`, `course_or_puzzle` artifacts and verified profiling/architecture guides. |
 
 ### Corpus Contribution Roles (`corpus_role`)
 
@@ -75,10 +75,12 @@ Every scouted source must be capable of populating all required provenance field
   - `github_repo` — Pinned-commit open-source code repository or commit/PR evolution stream
   - `hf_dataset` — Pinned-revision Hugging Face dataset
   - `call_for_data` — Consented community drop from `call-for-data-app`
-  - `arxiv_paper` — Explicitly `CC-BY-4.0` licensed paper (arXiv/conference proceedings)
+  - `arxiv_paper` — Explicitly `CC-BY-4.0` licensed paper hosted on arXiv (`arxiv.org/abs/<id>`)
+  - `open_access_paper` — Explicitly allowlisted (primarily `CC-BY-4.0`) peer-reviewed conference/journal paper outside arXiv (e.g., ACM DL Crossref-verified CC-BY-4.0, ACL Anthology post-2016 CC-BY-4.0, OUP/PMC, PeerJ, or authenticated OpenReview API v2 `license: "CC BY 4.0"` proceedings); never infer from OpenAlex alone or generic "Open Access" banners (`commit_sha: "n/a"`, pinned via DOI / ACL slug / immutable PDF SHA-1)
   - `technical_article` — Explicitly open-licensed engineering blog post, deep dive, or optimization write-up
-  - `open_docs_or_book` — Explicitly open-licensed textbook, hardware glossary, or official reference docs/spec
-  - `course_or_puzzle` — Explicitly open-licensed interactive GPU/Triton puzzles, notebooks, or community lecture code/slides
+  - `open_docs_or_book` — Explicitly open-licensed textbook, hardware glossary, or official narrative documentation/guide
+  - `isa_or_hw_spec` — Formal normative hardware ISA, binary-IR grammar, or low-level GPU/accelerator specification source (e.g., RISC-V Vector/ISA manuals, oneAPI/Level Zero specs, SPIR-V JSON grammars, Khronos AsciiDoc/XML spec sources; strictly exclude proprietary rendered PDFs)
+  - `course_or_puzzle` — Explicitly open-licensed interactive GPU/Triton puzzles, notebooks, or university/community lecture code & materials
   - `synthetic_verified` — Open-weights teacher / RLVR artifact verified on a Thermite worker
 - `source_uri` — Canonical HTTPS URL or HF dataset URI
 - `repo` — Repository slug (`owner/name`) or publisher/publication identifier

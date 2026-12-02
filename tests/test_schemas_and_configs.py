@@ -137,15 +137,17 @@ class TestSchemasAndConfigs(unittest.TestCase):
         for src_type in (
             "technical_article",
             "open_docs_or_book",
+            "isa_or_hw_spec",
             "course_or_puzzle",
             "arxiv_paper",
+            "open_access_paper",
         ):
             rec = {
                 "record_id": f"lit-{src_type}-001",
                 "source_type": src_type,
                 "source_uri": "https://example.org/gpu-optimization-guide",
                 "repo": "open-gpu-docs/guide",
-                "commit_sha": "a1b2c3d",
+                "commit_sha": "a1b2c3d" if src_type != "open_access_paper" else "n/a",
                 "file_path": "chapters/tiling.md",
                 "spdx_license": "CC-BY-4.0",
                 "source_tier": "tier4_literature",
@@ -173,17 +175,34 @@ class TestSchemasAndConfigs(unittest.TestCase):
 
         sources = load_sources(repo_root=self.root)
         by_id = {src.id: src for src in sources}
-        self.assertGreaterEqual(len(sources), 85)
+        self.assertEqual(len(sources), 517)
+        self.assertEqual(len(by_id), len(sources), msg="Duplicate source IDs in sources.yaml")
+        norm_urls = [src.url.rstrip("/").lower() for src in sources]
+        self.assertEqual(len(set(norm_urls)), len(norm_urls), msg="Duplicate URLs in sources.yaml")
         enabled_sources = [src for src in sources if src.enabled]
-        self.assertGreaterEqual(len(enabled_sources), 71)
+        self.assertEqual(len(enabled_sources), 417)
         for src in sources:
             self.assertTrue(src.corpus_role, msg=f"Source '{src.id}' missing corpus_role")
             self.assertTrue(src.why_included, msg=f"Source '{src.id}' missing why_included")
         self.assertEqual(by_id["triton-puzzles"].spdx_license, "Apache-2.0")
-        self.assertFalse(by_id["gpumode-kernelbook"].enabled)
-        self.assertFalse(by_id["flashinfer-trace"].enabled)
+        for quarantined_id in (
+            "gpumode-kernelbook",
+            "flashinfer-trace",
+            "makora-triton-gpu-latency",
+        ):
+            self.assertFalse(
+                by_id[quarantined_id].enabled,
+                msg=f"Quarantined source '{quarantined_id}' must stay disabled",
+            )
         self.assertFalse(by_id["axera-pulsar2-wheels"].enabled)
         self.assertFalse(by_id["intel-llvm-sycl"].enabled)
+        openreview_sources = [src for src in sources if "openreview.net" in src.url.lower()]
+        self.assertEqual(len(openreview_sources), 17)
+        for src in openreview_sources:
+            self.assertFalse(
+                src.enabled,
+                msg=f"OpenReview source '{src.id}' must stay enabled: false pending SDK verification",
+            )
         for promoted_id in (
             "axdsl-community-tutorial",
             "pulsar2-docs",
@@ -202,12 +221,21 @@ class TestSchemasAndConfigs(unittest.TestCase):
             "vllm-xpu-kernels",
             "intel-torch-xpu-ops",
             "intel-xpu-backend-for-triton",
+            "exllamav3",
+            "fla-flash-linear-attention",
+            "jax-scaling-book",
+            "hf-ultrascale-playbook",
+            "riscv-v-spec",
+            "paper-mooncake-tos",
         ):
             self.assertTrue(by_id[promoted_id].enabled, msg=f"Expected '{promoted_id}' enabled")
-        raw_sources = load_yaml(self.root / "configs" / "scraping" / "sources.yaml")["sources"]
+        raw_cfg = load_yaml(self.root / "configs" / "scraping" / "sources.yaml")
+        self.assertEqual(raw_cfg["version"], "0.6")
+        raw_sources = raw_cfg["sources"]
         for item in raw_sources:
-            if item["kind"] in ("github_repo", "hf_dataset") or item["url"].startswith(
-                "https://github.com/"
+            url = item["url"]
+            if item["kind"] in ("github_repo", "hf_dataset") or url.startswith(
+                ("https://github.com/", "https://gitlab.com/", "https://huggingface.co/")
             ):
                 sha = item.get("commit_sha", "")
                 self.assertRegex(
@@ -226,6 +254,11 @@ class TestSchemasAndConfigs(unittest.TestCase):
         self.assertTrue(any(s.id == "flash-attention" for s in prod_kernels))
         courses = filter_sources(sources, kind="course_or_puzzle")
         self.assertTrue(any(s.id == "gpu-puzzles" for s in courses))
+        isa_specs = filter_sources(sources, kind="isa_or_hw_spec")
+        self.assertEqual(len(isa_specs), 5)
+        self.assertEqual(by_id["khronos-vulkan-docs"].kind, "isa_or_hw_spec")
+        oa_papers = filter_sources(sources, kind="open_access_paper")
+        self.assertEqual(len(oa_papers), 23)
 
     def test_eval_suite_failure_analysis_guardrails(self) -> None:
         suite_cfg = load_yaml(self.root / "configs" / "eval" / "suite.yaml")

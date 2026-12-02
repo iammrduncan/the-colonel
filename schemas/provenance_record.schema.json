@@ -32,8 +32,10 @@
         "hf_dataset",
         "call_for_data",
         "arxiv_paper",
+        "open_access_paper",
         "technical_article",
         "open_docs_or_book",
+        "isa_or_hw_spec",
         "course_or_puzzle",
         "synthetic_verified"
       ]
