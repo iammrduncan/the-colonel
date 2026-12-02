@@ -9,6 +9,7 @@ depends_on:
 outputs:
   - results/eval_summary.md
   - results/failure_taxonomy.md
+  - results/autofa_library/
   - docs/phases/09-evaluation.md
 ---
 
@@ -24,7 +25,7 @@ Rigorously analyze all Phase 08 benchmark artifacts—quantifying statistical si
   - Running automated regression gate checks via `PYTHONPATH=src python3 -m the_colonel eval --baseline <base.json> --candidate <post.json>` against thresholds in `configs/eval/suite.yaml`.
   - Computing bootstrap confidence intervals and per-level / per-DSL / per-hardware-tier breakdowns across KernelBench L1–L4, TritonBench, FlashInfer-Bench, serving suites, and Tier 2/3 hardware.
   - Synthesizing ablation findings (`SFT-only` vs `RLVR`, `single-turn` vs `multi-turn`, `8B` vs `flagship`, static-only vs `call-for-data-app` + PR-diff mixtures) directly against falsifiable hypotheses [`H1`–`H7`](../research-directive.md#4-core-research-questions--falsifiable-hypotheses).
-  - Building a categorized **Failure Taxonomy** (compile errors, numerical precision bugs, boundary/masking bugs, slower-than-eager regressions, shared-memory/register spills, multi-turn looping) plus qualitative kernel case studies comparing human/compiler baselines against The Colonel's emitted kernels.
+  - Building a categorized **Failure Taxonomy** (compile errors, numerical precision bugs, boundary/masking bugs, slower-than-eager regressions, shared-memory/register spills, multi-turn looping) using offline **`NVIDIA/AutoFA`** (external `uv` sidecar, `Apache-2.0` + `CC-BY-4.0`) for top-down **Model vs. Harness vs. Grader** attribution and bottom-up reusable Python failure detectors tracked across `baseline` → `sft` → `rlvr` checkpoints, plus qualitative kernel case studies comparing human/compiler baselines against The Colonel's emitted kernels.
 - **Non-Goals:**
   - Cherry-picking favorable tasks or re-running evaluations silently until numbers look better.
   - Drafting the full LaTeX manuscript (Phase 10) or uploading final weights (Phase 11).
@@ -41,14 +42,15 @@ Rigorously analyze all Phase 08 benchmark artifacts—quantifying statistical si
 - [ ] Compute paired bootstrap confidence intervals and task-level win/tie/loss matrices for Baseline vs SFT vs RLVR across KernelBench L1–L4, TritonBench, and FlashInfer-Bench.
 - [ ] Evaluate cross-tier transfer (`RQ6`): compare speedup gains on Tier 1 (H100/B200), Tier 2 (DGX Spark), and Tier 3 (P100 SM60 / `llama.cpp` quantized kernels).
 - [ ] Evaluate each hypothesis `H1`–`H7` explicitly as **Supported**, **Partially Supported**, or **Refuted** (recording negative results honestly for Phase 10!).
-- [ ] Build `results/failure_taxonomy.md` sampling failed and slow kernels across levels/DSLs and documenting concrete root causes for v2 roadmap improvements.
+- [ ] Build `results/failure_taxonomy.md` (and optional versioned Python failure detectors under `results/autofa_library/`) by running offline **`NVIDIA/AutoFA`** across Phase 08 `baseline`, `sft`, and `rlvr` traces: attribute failures cleanly to **Model vs. Harness vs. Grader**, quantify recurring kernel bug classes & LiveCodeBench/EvalPlus regressions across checkpoints, and feed any discovered grader/cheat gaps back into `src/the_colonel/sandbox/policy.py` without ingesting closed-agent AutoFA prose into training corpora (`ADR-0006`).
 - [ ] Select 3–5 representative, verified kernel case studies (including PTX/Triton/CUDA diffs and profiler counters) illustrating genuine optimization wins for the paper.
 - [ ] Conduct explicit **Go / Iterate Gate Review**: if regression gates fail or gains are statistically indistinguishable from noise, loop back cleanly to Phase 05/07 with targeted fixes rather than shipping a weak checkpoint.
 
 ## Concrete Deliverables & Artifact Paths
 
 - `results/eval_summary.md` (gate outcomes, hypothesis verdicts `H1`–`H7`, confidence intervals, ablation synthesis)
-- `results/failure_taxonomy.md` (categorized error breakdown + verified case studies)
+- `results/failure_taxonomy.md` (categorized Model-vs-Harness-vs-Grader error breakdown, checkpoint detector trends, and verified case studies)
+- `results/autofa_library/` (optional reusable `NVIDIA/AutoFA` Python failure detectors and failure cards tracked across `baseline` → `sft` → `rlvr`)
 - Final selected release checkpoint IDs recorded in `results/manifests/`
 
 ## Verification & Exit Gate

@@ -24,7 +24,7 @@ Collect high-signal, permissively licensed GPU kernel code, optimization PR/comm
 
 - **In Scope:**
   - Mining allowlisted OSS repositories listed in `configs/scraping/sources.yaml` (FlashAttention, FlashInfer, Triton, CUTLASS/CuTe, ThunderKittens, vLLM, SGLang, Liger-Kernel, PyTorch Inductor, `llama.cpp`, `tensorless`-class recipes) at pinned commit SHAs.
-  - Ingesting existing permissive open corpora (`GPUMODE/KernelBook`, `FlashInfer-Trace`, MLSys/arXiv permissive kernel artifacts).
+  - Ingesting approved `tier4_literature` sources (`CC-BY-4.0` papers, open docs/books, technical articles, interactive courses/puzzles) and any pilot HF datasets promoted after contamination checks in [`docs/research/corpus-source-catalog.md`](../research/corpus-source-catalog.md) *(note: `GPUMODE/KernelBook` and `flashinfer-ai/flashinfer-trace` were quarantined in Phase 03 for Open RAIL-D licensing and FlashInfer-Bench contamination, respectively)*.
   - Pulling and validating batch exports from `~/github/call-for-data-app` via `colonel ingest` against `schemas/call_for_data_submission.schema.json`.
   - Extracting real optimization PR diffs (before/after kernel edits + benchmark tables from PR descriptions where permissively licensed).
   - Emitting normalized `schemas/provenance_record.schema.json` manifests for every collected item and publishing raw manifests + community drops to Hugging Face.
@@ -43,7 +43,7 @@ Collect high-signal, permissively licensed GPU kernel code, optimization PR/comm
 - [ ] Reconcile `schemas/call_for_data_submission.schema.json` (`v0.1-draft` → `v1.0`) against live `~/github/call-for-data-app` export files and run `colonel ingest` on sample + full snapshots.
 - [ ] Audit `configs/scraping/sources.yaml` via `PYTHONPATH=src python3 -m the_colonel scrape --dry-run` to confirm every enabled source passes the 6-license SPDX allowlist.
 - [ ] Run pinned-commit repository extraction capturing `.cu`, `.cuh`, `.ptx`, `.py` (Triton/CuTeDSL/Inductor/vLLM/SGLang), `.mlir`, build recipes, and optimization PR diffs with full `provenance_record` metadata.
-- [ ] Ingest existing permissive open datasets (`GPUMODE/KernelBook`, `FlashInfer-Trace`) and map their source fields into `provenance_record.schema.json`.
+- [ ] Extract approved `tier4_literature` sources (`arxiv_paper`, `technical_article`, `open_docs_or_book`, `course_or_puzzle`) and any pilot HF datasets cleared from [`docs/research/corpus-source-catalog.md`](../research/corpus-source-catalog.md), mapping every row into `provenance_record.schema.json`.
 - [ ] Run automated file-header license scan and secret/PII scanner over scraped files and `call-for-data-app` drops; quarantine and log every rejected record.
 - [ ] Snapshot raw manifests (`data/raw/manifests/`) and validated community dataset (`data/raw/call_for_data/`) to Hugging Face (`<org>/the-colonel-raw-manifests` and `<org>/the-colonel-community-call-for-data`) with Dataset Cards.
 

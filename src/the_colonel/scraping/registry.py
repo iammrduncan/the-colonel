@@ -21,6 +21,9 @@ class SourceSpec:
     tier: str
     enabled: bool
     dsls: tuple[str, ...] = ()
+    corpus_role: str = ""
+    training_stages: tuple[str, ...] = ()
+    why_included: str = ""
     notes: str = ""
 
 
@@ -47,6 +50,9 @@ def load_sources(
                 tier=str(item["tier"]),
                 enabled=bool(item.get("enabled", False)),
                 dsls=tuple(str(d) for d in item.get("dsls", [])),
+                corpus_role=str(item.get("corpus_role", "")),
+                training_stages=tuple(str(s) for s in item.get("training_stages", [])),
+                why_included=str(item.get("why_included", "")),
                 notes=str(item.get("notes", "")),
             )
         )
@@ -60,8 +66,9 @@ def filter_sources(
     tier: str | None = None,
     kind: str | None = None,
     dsl: str | None = None,
+    corpus_role: str | None = None,
 ) -> list[SourceSpec]:
-    """Filter source specs by enabled flag, tier, kind, and/or target DSL."""
+    """Filter source specs by enabled flag, tier, kind, target DSL, and/or corpus role."""
     filtered: list[SourceSpec] = []
     for src in sources:
         if enabled_only and not src.enabled:
@@ -71,6 +78,8 @@ def filter_sources(
         if kind is not None and src.kind != kind:
             continue
         if dsl is not None and dsl not in src.dsls:
+            continue
+        if corpus_role is not None and src.corpus_role != corpus_role:
             continue
         filtered.append(src)
     return filtered

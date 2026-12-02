@@ -27,7 +27,7 @@ Engineer and stress-test the complete SFT cold-start pipeline, multi-turn RLVR l
   - Wiring the multi-turn RLVR orchestrator (`veRL` or `Prime-RL` + `verifiers`) against `configs/training/rlvr_grpo.yaml` with Dr. GRPO length-normalization / DAPO clip-higher + dynamic sampling and multi-turn compiler/timing feedback (`T = 4..8`).
   - Deploying the **disaggregated verification GPU worker pool** (`configs/sandbox/verifier.yaml`): rootless Podman (`--network=none`, strict cgroup RAM/CPU limits, hard compile/run timeouts), Thermite-style untouchable judge boundary, `src/the_colonel/sandbox/policy.py` static AST banlist, randomized multi-shape/multi-dtype/multi-seed validation, L2 cache flush, explicit `torch.cuda.synchronize()`, and `torch.cuda.Event` median timing.
   - Implementing and red-teaming the tiered reward function (`src/the_colonel/sandbox/reward.py`): `hack_penalty` (`-1.0`) < compile fail (`0.0`) < compiles-only (`0.1`) < correct (`0.3`) + clipped speedup bonus vs Eager & `torch.compile`, discounted by turn.
-  - Running an end-to-end 1-node smoke training loop (10–50 steps) logging a schema-valid `schemas/experiment_manifest.schema.json`.
+  - Running an end-to-end 1-node smoke training loop (10–50 steps) logging a schema-valid `schemas/experiment_manifest.schema.json` and exporting sanitized multi-turn rollout traces in an `NVIDIA/AutoFA`-compatible JSONL layout (run strictly as an optional external sidecar per `ADR-0002`, never as an online verifier or core dependency) to catch harness/parser/grader bugs before Phase 07.
 - **Non-Goals:**
   - Full-convergence 8B or 32B training runs (Phase 07).
   - Final paper benchmarking (Phase 08).
@@ -46,6 +46,7 @@ Engineer and stress-test the complete SFT cold-start pipeline, multi-turn RLVR l
 - [ ] Execute an adversarial **Anti-Reward-Hacking Red-Team Suite** covering at least 12 exploit classes (monkey-patching `torch`, calling reference ops, output caching, async un-synchronized returns, hardcoded shapes, NaN/Inf masking, file/network exfiltration, infinite loops, OOM bombs, illegal memory access) and verify **100% rejection / containment**.
 - [ ] Run an SFT smoke test (100 steps on 8B track) confirming loss decrease, Liger-Kernel + packing throughput, and clean checkpoint resume.
 - [ ] Run a multi-turn RLVR smoke test (20 rollout steps on 8B track) verifying async/batched verifier throughput, reward curve stability, KL/entropy telemetry, and automatic emission of `schemas/experiment_manifest.schema.json`.
+- [ ] Export smoke-run multi-turn RLVR trajectories in the `NVIDIA/AutoFA`-compatible JSONL adapter format and run an offline `AutoFA` preflight + Model-vs-Harness-vs-Grader triage pass (external `uv` sidecar) to catch Thermite verifier, parser, or reward-harness bugs before Phase 07 compute starts (never feed closed-agent AutoFA prose into training corpora per `ADR-0006`).
 - [ ] Capture baseline (untrained base model) reference runs on the exact constant evaluation harness so Phase 07 checkpoints have a live comparison anchor.
 
 ## Concrete Deliverables & Artifact Paths

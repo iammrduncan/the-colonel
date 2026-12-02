@@ -1,5 +1,5 @@
 # Constant-harness benchmarking and regression evaluation configuration (ADR-0009).
-version: "0.2"
+version: "0.3"
 constant_harness_invariant: true
 
 eval_protocol:
@@ -71,3 +71,25 @@ gate_policy:
   max_pass_at_1_regression: 0.02
   min_fast_1_gain: 0.02
   min_geomean_speedup_gain: 0.05
+
+# Offline failure-analysis companion (Phases 06-09).
+# Kept strictly outside src/the_colonel/ core dependencies (ADR-0002), never used as
+# an online RLVR verifier (ADR-0008), and closed-agent prose never enters training
+# datasets (ADR-0006).
+failure_analysis:
+  enabled: true
+  tool: "nvidia/autofa"
+  repository: "https://github.com/NVIDIA/AutoFA"
+  spdx_license: "Apache-2.0 AND CC-BY-4.0"
+  execution_mode: "external_sidecar"
+  online_verifier: false
+  allow_agent_outputs_in_training_data: false
+  trace_export_format: "autofa_jsonl_adapter"
+  preflight_anti_cheat_audit: true
+  dual_lens:
+    top_down_attribution: [model, harness, grader]
+    bottom_up_python_detectors: true
+  track_detectors_across_stages: [baseline, sft, rlvr]
+  outputs:
+    taxonomy_report: "results/failure_taxonomy.md"
+    detector_library_dir: "results/autofa_library/"

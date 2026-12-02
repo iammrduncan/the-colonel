@@ -61,6 +61,7 @@ Present the Markdown comparison table and regression gate verdict, then ask the 
 - Did `compile_rate` or `correct_rate` climb while `fast_1` / `fast_1_5` / `fast_2` stalled (indicating safe but unoptimized kernels)?
 - Did speedup beat PyTorch Eager (`geomean_speedup_eager`) but lose to `torch.compile` (`geomean_speedup_compile`)?
 - Did `LiveCodeBench` or `EvalPlus` (`pass_at_1`) breach the regression guardrail in `configs/eval/suite.yaml`?
+- **Offline Failure Analysis (`NVIDIA/AutoFA` Sidecar)**: When raw multi-turn evaluation traces are available, run the external `NVIDIA/AutoFA` sidecar configured under `configs/eval/suite.yaml` (`failure_analysis`) to (a) screen winning & failed rollouts for harness/grader defects and cheat patterns (`autofa preflight`), (b) attribute failures to **Model vs. Harness vs. Grader**, and (c) build/re-run reusable Python failure detectors (`results/autofa_library/`) feeding `results/failure_taxonomy.md` and `src/the_colonel/sandbox/policy.py`. Enforce `ADR-0002` (keep AutoFA external, never in core deps), `ADR-0008` (offline post-hoc only), and `ADR-0006` (never feed closed-agent AutoFA prose into training datasets).
 - Ask whether to: (a) record the verdict and promote the checkpoint to Phase 10 (`colonel-release-paper`), (b) tune `configs/eval/suite.yaml` / add missing hardware tiers, or (c) loop back to `colonel-training-ops` to fix reward shaping / SFT mix.
 
 ### Step 5 — Validate & Hand Off

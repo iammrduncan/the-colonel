@@ -49,6 +49,8 @@ target_hardware_tiers:
   nvidia_compact_and_legacy:
     - name: "NVIDIA DGX Spark"
       sm_arch: "sm_121"
+    - name: "NVIDIA Tesla V100"
+      sm_arch: "sm_70"
     - name: "NVIDIA Tesla P100 16GB"
       sm_arch: "sm_60"
     - name: "NVIDIA L40S 48GB"
@@ -60,9 +62,15 @@ target_hardware_tiers:
       sm_arch: "gfx942"
     - name: "AMD Radeon RX 7900 XTX"
       sm_arch: "gfx1100"
+  intel_xpu:
+    - name: "Intel Arc Pro B70"
+      sm_arch: "xe2_xpu"
   apple_silicon:
     - name: "Apple M-Series Unified Memory"
       sm_arch: "apple_m4"
+  edge_npu:
+    - name: "Axera AX8860 / Maixstation NPU"
+      sm_arch: "ax8860_axdsl"
   cpu_simd:
     - name: "x86-64 AVX-512 / AMX"
       sm_arch: "avx512"

@@ -173,16 +173,18 @@ def _cmd_scrape(args: argparse.Namespace) -> int:
         tier=args.tier,
         kind=args.kind,
         dsl=args.dsl,
+        corpus_role=args.role,
     )
 
     mode = "DRY-RUN" if args.dry_run else "PLAN"
     print(f"Scrape Source Registry ({mode}) — {len(selected)} enabled source(s)\n")
-    print("| ID | Kind | Tier | SPDX | DSLs | URL |")
-    print("|---|---|---|---|---|---|")
+    print("| ID | Kind | Tier | Role | SPDX | DSLs | URL |")
+    print("|---|---|---|---|---|---|---|")
     for src in selected:
         dsl_str = ", ".join(src.dsls)
+        role_str = f"`{src.corpus_role}`" if src.corpus_role else "—"
         print(
-            f"| `{src.id}` | `{src.kind}` | `{src.tier}` | "
+            f"| `{src.id}` | `{src.kind}` | `{src.tier}` | {role_str} | "
             f"`{src.spdx_license}` | {dsl_str} | {src.url} |"
         )
 
@@ -359,6 +361,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_scrape.add_argument("--tier", default=None, help="Filter by source tier")
     p_scrape.add_argument("--kind", default=None, help="Filter by source kind")
     p_scrape.add_argument("--dsl", default=None, help="Filter by target DSL")
+    p_scrape.add_argument("--role", default=None, help="Filter by corpus contribution role")
     p_scrape.set_defaults(func=_cmd_scrape)
 
     p_ingest = sub.add_parser(

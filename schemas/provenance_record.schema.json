@@ -26,11 +26,15 @@
     },
     "source_type": {
       "type": "string",
+      "description": "Source medium/kind. Extensible via colonel-research-scout upon user approval when new SPDX-compliant source kinds are discovered.",
       "enum": [
         "github_repo",
         "hf_dataset",
         "call_for_data",
         "arxiv_paper",
+        "technical_article",
+        "open_docs_or_book",
+        "course_or_puzzle",
         "synthetic_verified"
       ]
     },
@@ -99,6 +103,10 @@
     "execution_verified": {
       "type": "boolean",
       "description": "True when verified via live compile, correctness, and timing on a Thermite worker."
+    },
+    "corpus_role": {
+      "type": "string",
+      "description": "Categorized contribution of this source to the training corpus (e.g. production_kernels, optimization_evolution_diffs, compiler_dsl_lowering, serving_and_quantization, hw_architecture_theory, legacy_gpu_and_cpu_simd, debugging_and_agent_traces)."
     }
   }
 }

@@ -7,6 +7,7 @@ import unittest
 
 from the_colonel.config import find_repo_root, load_yaml, validate_all_configs
 from the_colonel.schemas import validate_all_schemas, validate_instance, validate_json_file
+from the_colonel.scraping.registry import filter_sources, load_sources
 from the_colonel.training.recipes import estimate_gpu_requirements, validate_training_recipe
 
 
@@ -131,6 +132,108 @@ class TestSchemasAndConfigs(unittest.TestCase):
             est_sft["estimated_cluster_vram_gb"],
         )
         self.assertEqual(est_rlvr["verifier_gpus"], 4)
+
+    def test_provenance_source_types_and_source_catalog_metadata(self) -> None:
+        for src_type in (
+            "technical_article",
+            "open_docs_or_book",
+            "course_or_puzzle",
+            "arxiv_paper",
+        ):
+            rec = {
+                "record_id": f"lit-{src_type}-001",
+                "source_type": src_type,
+                "source_uri": "https://example.org/gpu-optimization-guide",
+                "repo": "open-gpu-docs/guide",
+                "commit_sha": "a1b2c3d",
+                "file_path": "chapters/tiling.md",
+                "spdx_license": "CC-BY-4.0",
+                "source_tier": "tier4_literature",
+                "collected_at": "2026-12-01T21:40:00Z",
+                "content_sha256": "b" * 64,
+                "decontaminated": False,
+                "corpus_role": "hw_architecture_theory",
+            }
+            self.assertEqual(validate_instance(rec, "provenance_record", self.root), [])
+
+        bad_rec = {
+            "record_id": "lit-invalid-001",
+            "source_type": "unregistered_kind",
+            "source_uri": "https://example.org/unknown",
+            "repo": "example/unknown",
+            "commit_sha": "n/a",
+            "file_path": "index.txt",
+            "spdx_license": "MIT",
+            "source_tier": "tier4_literature",
+            "collected_at": "2026-12-01T21:40:00Z",
+            "content_sha256": "c" * 64,
+            "decontaminated": False,
+        }
+        self.assertTrue(validate_instance(bad_rec, "provenance_record", self.root))
+
+        sources = load_sources(repo_root=self.root)
+        by_id = {src.id: src for src in sources}
+        self.assertGreaterEqual(len(sources), 85)
+        enabled_sources = [src for src in sources if src.enabled]
+        self.assertGreaterEqual(len(enabled_sources), 71)
+        for src in sources:
+            self.assertTrue(src.corpus_role, msg=f"Source '{src.id}' missing corpus_role")
+            self.assertTrue(src.why_included, msg=f"Source '{src.id}' missing why_included")
+        self.assertEqual(by_id["triton-puzzles"].spdx_license, "Apache-2.0")
+        self.assertFalse(by_id["gpumode-kernelbook"].enabled)
+        self.assertFalse(by_id["flashinfer-trace"].enabled)
+        self.assertFalse(by_id["axera-pulsar2-wheels"].enabled)
+        self.assertFalse(by_id["intel-llvm-sycl"].enabled)
+        for promoted_id in (
+            "axdsl-community-tutorial",
+            "pulsar2-docs",
+            "pulsar2-docs-en",
+            "scream-p100",
+            "inkwell",
+            "tensorfold",
+            "project-maya",
+            "strata",
+            "nvidia-tensorrt-edge-llm",
+            "nvidia-hyperflare-inference",
+            "prime-rl",
+            "flash-attention-v100",
+            "xformers",
+            "nvidia-fastertransformer",
+            "vllm-xpu-kernels",
+            "intel-torch-xpu-ops",
+            "intel-xpu-backend-for-triton",
+        ):
+            self.assertTrue(by_id[promoted_id].enabled, msg=f"Expected '{promoted_id}' enabled")
+        raw_sources = load_yaml(self.root / "configs" / "scraping" / "sources.yaml")["sources"]
+        for item in raw_sources:
+            if item["kind"] in ("github_repo", "hf_dataset") or item["url"].startswith(
+                "https://github.com/"
+            ):
+                sha = item.get("commit_sha", "")
+                self.assertRegex(
+                    sha,
+                    r"^[0-9a-f]{40}$",
+                    msg=f"Source '{item['id']}' missing valid 40-char pinned commit_sha",
+                )
+        project_cfg = load_yaml(self.root / "configs" / "project.yaml")
+        hw_tiers = project_cfg["target_hardware_tiers"]
+        self.assertTrue(
+            any(t["sm_arch"] == "sm_70" for t in hw_tiers["nvidia_compact_and_legacy"])
+        )
+        self.assertTrue(any(t["sm_arch"] == "xe2_xpu" for t in hw_tiers["intel_xpu"]))
+        self.assertTrue(any(t["sm_arch"] == "ax8860_axdsl" for t in hw_tiers["edge_npu"]))
+        prod_kernels = filter_sources(sources, corpus_role="production_kernels")
+        self.assertTrue(any(s.id == "flash-attention" for s in prod_kernels))
+        courses = filter_sources(sources, kind="course_or_puzzle")
+        self.assertTrue(any(s.id == "gpu-puzzles" for s in courses))
+
+    def test_eval_suite_failure_analysis_guardrails(self) -> None:
+        suite_cfg = load_yaml(self.root / "configs" / "eval" / "suite.yaml")
+        fa = suite_cfg.get("failure_analysis", {})
+        self.assertEqual(fa.get("tool"), "nvidia/autofa")
+        self.assertEqual(fa.get("execution_mode"), "external_sidecar")
+        self.assertIs(fa.get("online_verifier"), False)
+        self.assertIs(fa.get("allow_agent_outputs_in_training_data"), False)
 
 
 if __name__ == "__main__":

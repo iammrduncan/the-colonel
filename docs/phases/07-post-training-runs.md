@@ -40,7 +40,7 @@ Execute disciplined, reproducible SFT cold-start and multi-turn RLVR training ca
 - [ ] Pin exact dataset revisions, git commit SHA, random seeds, and config hashes in `results/manifests/` before launching any run.
 - [ ] Run **8B Pilot SFT cold-start**; verify validation loss, compile rate, and correctness lift over untrained 8B base on the internal validation split.
 - [ ] Run **8B Pilot Multi-Turn RLVR** (Stage A compile/correctness curriculum → Stage B speedup vs Eager & `torch.compile`); monitor reward curves, mean turns-to-solution, response length, KL divergence, and AST banlist trigger rate.
-- [ ] Audit random samples of top-scoring RLVR rollouts manually to confirm genuine algorithmic optimizations (memory coalescing, shared-memory tiling, fusion, vectorization) rather than subtle judge exploits.
+- [ ] Audit random samples of top-scoring and failed RLVR rollouts via manual inspection plus an offline `NVIDIA/AutoFA` sidecar pass (preflight cheat scan + bottom-up detector discovery) to confirm genuine algorithmic optimizations (memory coalescing, shared-memory tiling, fusion, vectorization), diagnose turn/token collapse, and graduate any newly discovered exploit patterns into `src/the_colonel/sandbox/policy.py` (never ingest closed-agent AutoFA outputs into training data per `ADR-0006`).
 - [ ] Run key 8B ablation experiments (`SFT-only`, `single-turn RLVR`, `multi-turn Dr. GRPO/DAPO`) to inform the flagship recipe and Phase 10 paper.
 - [ ] Clear the **Pilot-to-Flagship Go/No-Go Gate**, then execute **Flagship 32B/30B-A3B SFT cold-start** and **Multi-Turn RLVR**, archiving checkpoints and complete `experiment_manifest` JSONs.
 - [ ] Sanitize and package RLVR rollout trajectories (prompts, turns, compiler errors, timing rewards, judge flags) for public release (`<org>/the-colonel-rlvr-trajectories`).
@@ -49,7 +49,7 @@ Execute disciplined, reproducible SFT cold-start and multi-turn RLVR training ca
 
 - `results/manifests/<run_id>.json` (one schema-valid `schemas/experiment_manifest.schema.json` per pilot, ablation, and flagship run)
 - Saved BF16 checkpoints (SFT + best RLVR checkpoints for 8B and flagship tracks in object storage / cluster staging)
-- Manual top-rollout kernel inspection report (verifying zero undetected reward hacks)
+- Manual + offline `NVIDIA/AutoFA` top-rollout kernel inspection report (verifying zero undetected reward hacks and documenting any new `policy.py` detectors)
 - Packaged `<org>/the-colonel-rlvr-trajectories` Parquet dataset ready for Hugging Face upload
 
 ## Verification & Exit Gate

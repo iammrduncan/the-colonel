@@ -3,73 +3,90 @@ id: phase-03
 number: 3
 title: Implementation Research & Stack Selection
 slug: implementation-research
-status: planned
+status: in_progress
 depends_on:
   - phase-01
   - phase-02
 outputs:
-  - docs/decisions/ADR-0003-call-for-data-and-hf-namespace.md
-  - docs/decisions/ADR-0004-base-model-track.md
-  - docs/decisions/ADR-0005-target-dsls-and-hardware-matrix.md
-  - docs/decisions/ADR-0006-data-sourcing-and-synthetic-policy.md
-  - docs/decisions/ADR-0007-post-training-framework-and-rlvr.md
-  - docs/decisions/ADR-0008-execution-sandbox-and-judge.md
+  - docs/research/corpus-source-catalog.md
+  - docs/research/thermite-v1-rlvr-plugin-spec.md
+  - docs/research/multi-hw-holdout-suite-spec.md
+  - docs/research/github-evolution-and-spdx-audit.md
+  - docs/research/base-model-and-teacher-spikes.md
+  - docs/research/inkling-training-stack-spike.md
+  - schemas/call_for_data_submission.schema.json
+  - configs/scraping/sources.yaml
+  - paper/references.bib
 ---
 
 # Phase 03: Implementation Research & Stack Selection
 
 ## Objective
 
-Conduct focused, evidence-backed technical research across SOTA kernel post-training literature, base models, open kernel corpora, multi-turn RLVR frameworks, and execution sandboxes—converting every open architectural question (`D1`–`D8` in [`docs/rubber-ducking.md`](../rubber-ducking.md)) into locked ADRs and finalized `configs/`.
+With architectural decisions `D1`–`D7` locked in [`ADR-0003`](../decisions/ADR-0003-call-for-data-and-hf-namespace.md)–[`ADR-0009`](../decisions/ADR-0009-benchmark-and-eval-suite.md) (`D8` deferred to the Phase 09 exit gate), execute focused corpus source discovery, technical specification, and empirical GPU/teacher spikes—producing a human-reviewed scraping catalog, frozen ingestion and verification specs, and verified baseline numbers before committing Phase 04 scraping and Phase 06/07 GPU compute.
 
 ## Scope & Non-Goals
 
 - **In Scope:**
-  - Reviewing recent kernel post-training papers & recipes (Kevin-32B, KernelBench, TritonBench, FlashInfer-Bench / FlashInfer-Trace, Dr. GRPO, DAPO, Dr. Kernel, CUDA-L1/L2, ThunderKittens 2.0, CuTeDSL, PyTorch Helion, TileLang).
-  - Benchmarking candidate Apache-2.0 base models (`Qwen3-8B`, `Qwen3-32B`, `Qwen3-Coder-30B-A3B`, `QwQ-32B`) on a small smoke subset to measure zero-shot compile/correctness priors and rollout throughput.
-  - Auditing SPDX licenses and repo structures for all candidate sources in `configs/scraping/sources.yaml` and verifying `~/github/call-for-data-app`'s exact submission schema.
-  - Comparing multi-turn RLVR frameworks (`veRL` vs `Prime-RL` + `verifiers` vs `TRL`) and SFT trainers (`Axolotl` vs `LLaMA-Factory` + Liger-Kernel) against our real GPU topology and budget.
-  - Evaluating `Thermite`-style untouchable judge isolation (rootless Podman + Landlock / cgroups / remote GPU worker RPC) and `ncu` vs `cuda.Event` profiling cost per rollout.
+  - Discovering, vetting (SPDX + contamination risk), and categorizing **all candidate training corpus sources**—GitHub repos, Hugging Face datasets, `CC-BY-4.0` papers, open-licensed technical articles/blogs, and open books/course notes/docs—in `docs/research/corpus-source-catalog.md` (with an explicit Rejected / Reference-Only Ledger) for maintainer review before updating `configs/scraping/sources.yaml`.
+  - Extending `schemas/provenance_record.schema.json` (`source_type`) if scouting uncovers new SPDX-compliant source media kinds.
+  - Drafting the Phase 06 technical specification for the **Thermite v1 RLVR plugin (OpenEnv adapter) & cross-vendor kernel-verification kit** (`ADR-0008`) and the **Colonel Multi-Hardware Holdout Suite v1.0** taxonomy & decontamination contract (`ADR-0009`).
+  - Prototyping GitHub commit/PR/issue evolution mining (`ADR-0006`) and auditing every enabled source in `configs/scraping/sources.yaml` via GitHub API `licenseInfo` + file-header scans.
+  - Reconciling `schemas/call_for_data_submission.schema.json` (`v0.1-draft` → `v1.0`) against `~/github/call-for-data-app` (`ADR-0003`).
+  - Running empirical zero-shot baseline probes on `nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16` and `thinkingmachines/Inkling-2-Mini` (`ADR-0004`), benchmarking OpenRouter open-weights teachers (`ADR-0006`), and spiking Unsloth/TRL SFT + TRL `AsyncGRPOTrainer` + vLLM on `Inkling-2-Mini` (`ADR-0007`).
 - **Non-Goals:**
-  - Full-scale data scraping (Phase 04) or full SFT/RLVR training runs (Phase 07).
-  - Building custom distributed RL frameworks from scratch when `veRL` or `Prime-RL` fits.
+  - Full-scale data scraping (Phase 04), full decontamination/Parquet builds (Phase 05), or full SFT/RLVR training runs (Phase 07).
+  - Re-litigating accepted `ADR-0003`–`ADR-0009` unless a documented revisit trigger fires during empirical spikes.
 
 ## Inputs & Dependencies
 
-- [Phase 01: High-Level Plan](./01-high-level-plan.md) & [`docs/rubber-ducking.md`](../rubber-ducking.md)
-- [Phase 02: Repository Scaffold](./02-repo-scaffold.md) (`configs/` and `schemas/` contracts)
+- [Phase 01: High-Level Plan](./01-high-level-plan.md) & accepted [`ADR-0003`](../decisions/ADR-0003-call-for-data-and-hf-namespace.md)–[`ADR-0009`](../decisions/ADR-0009-benchmark-and-eval-suite.md)
+- [Phase 02: Repository Scaffold](./02-repo-scaffold.md) (`configs/`, `schemas/`, `src/the_colonel/`)
+- [`docs/research-directive.md`](../research-directive.md) & [`docs/rubber-ducking.md`](../rubber-ducking.md)
 
 ## Detailed Workstreams & Checklist
 
-- [ ] Reconcile `~/github/call-for-data-app` export schema (`v0.1-draft` → `v1.0`) per [`ADR-0003`](../decisions/ADR-0003-call-for-data-and-hf-namespace.md) and confirm contributor SPDX attestation & `agent_session_trace` fields.
-- [ ] Run empirical zero-shot baseline probes on `nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16` and `thinkingmachines/Inkling-2-Mini` (`ADR-0004`) across KernelBench L1–L2 + multi-vendor syntax sanity checks to establish starting compile/correctness priors and vLLM tok/s.
-- [ ] Prototype GitHub commit/PR/issue evolution mining (`CommitPack` / `R2E-Gym` back-translation pattern, `ADR-0006`) and audit every source repo in `configs/scraping/sources.yaml` (NVIDIA, AMD ROCm, Apple MLX, `llama.cpp`, CPU SIMD) via GitHub API `licenseInfo` + file-header scans.
-- [ ] Benchmark OpenRouter open-weights teacher models (DeepSeek, Kimi, Qwen) on commit back-translation & multi-turn trace quality per dollar (`ADR-0006`).
-- [ ] Spike **Unsloth + TRL/PEFT** SFT (verifying 16-bit `message_gate.down_proj` stability) and **TRL `AsyncGRPOTrainer`** (attention-only LoRA `r=32` + vLLM `--enable-lora --tool-call-parser inkling`) on `thinkingmachines/Inkling-2-Mini` (`ADR-0007`), documenting fallback triggers for `SkyRL`/`Miles`.
-- [ ] Draft the concrete technical specification for the Phase 06 **Thermite v1 RLVR plugin (OpenEnv adapter) & cross-vendor kernel-verification kit**, including canary baseline calibration & community spot-check protocol (`ADR-0008`).
-- [ ] Design v1.0 task taxonomy & strict decontamination fingerprints for the open **Colonel Multi-Hardware Holdout Suite** (`iamMrDuncan/the-colonel-multi-hw-bench`, `ADR-0009`).
-- [ ] Update `paper/references.bib` and verify `bash scripts/check.sh` + `colonel scrape --dry-run` + `colonel train --dry-run` pass cleanly.
+### Track A — CPU-Local (Ready Immediately)
+
+- [ ] **Corpus Source Discovery & Review Catalog (`ADR-0005`, `ADR-0006`):** *(In progress — Wave 1+2 live-verified on `2026-12-02` across [`docs/research/corpus-source-catalog.md`](../research/corpus-source-catalog.md), [`configs/scraping/sources.yaml`](../../configs/scraping/sources.yaml) (`v0.5`: **71 enabled**, 12 pilot, 2 quarantined with pinned commit SHAs & `third_party/` exclusion globs; `triton-puzzles` corrected to `Apache-2.0`), and [`configs/project.yaml`](../../configs/project.yaml) [added V100 `sm_70`, Intel Arc Pro B70 `xe2_xpu`, Axera AX8860 NPU `ax8860_axdsl`]; Wave 3 deep-dive expansion across engines, kernels/datasets, alternate-venue `CC-BY-4.0` papers, and open books/courses is in progress.)*
+- [ ] **Thermite v1 RLVR Plugin & Cross-Vendor Verification Kit Spec (`ADR-0008`):** Draft `docs/research/thermite-v1-rlvr-plugin-spec.md` defining the Phase 06 OpenEnv/TRL `AsyncGRPOTrainer` async reward interface, capability-tag routing (`nvidia-sm60..sm121`, `amd-rocm`, `apple-metal`, `cpu-simd`), vendor timing harnesses (`cuda_event`, `hip_event`, `metal_gpu_timestamp`, `cpu_perf_counter`), canary calibration kernel suite (`<=5%` drift), Tier-2 community spot-check protocol, C++/HIP/Metal static banlist extensions for `src/the_colonel/sandbox/policy.py`, and an offline `NVIDIA/AutoFA`-compatible (NeMo-Gym/Harbor-aligned) JSONL multi-turn trajectory export layout (syncing any refined keys in `configs/sandbox/verifier.yaml`).
+- [ ] **Colonel Multi-Hardware Holdout Suite v1.0 Spec & Decontamination Contract (`ADR-0009`):** Draft `docs/research/multi-hw-holdout-suite-spec.md` defining task taxonomy, per-target quotas (`llama.cpp`, `vLLM`, `SGLang`, AMD ROCm/HIP, Apple Metal/MLX, legacy P100 SM60, DGX Spark, CPU SIMD), mandatory hardware-conditioned prompt headers (`ADR-0005`), per-task trace export fields for offline `NVIDIA/AutoFA` Model-vs-Harness-vs-Grader defect checks, and SHA-256 / 13-gram / AST decontamination fingerprints for `iamMrDuncan/the-colonel-multi-hw-bench`.
+- [ ] **GitHub Evolution Mining Prototype & Source SPDX Audit (`ADR-0006`):** Build and unit-test a local commit/PR diff & file-header SPDX prototype (`src/the_colonel/scraping/git_evolution.py`, `tests/test_git_evolution.py`, `docs/research/github-evolution-and-spdx-audit.md`), and *(once `GITHUB_TOKEN` + network are available)* audit every enabled source in `configs/scraping/sources.yaml` via GitHub API `licenseInfo` + file-header scans and record pinned commit SHAs / HF revisions.
+- [ ] **Literature Bibliography & Local Gate Sync (`ADR-0004`–`ADR-0009`):** Populate `paper/references.bib` with verified citations (`Inkling-2-Mini`, `Nemotron-3.5-Bolt`, `Dr. GRPO`, `DAPO`, `Kevin-32B`, `TritonBench`, `FlashInfer-Bench`, `CommitPack`, `R2E-Gym`, `SWE-smith`, `ThunderKittens`, `Liger-Kernel`, `LiveCodeBench`, `EvalPlus`, `NVIDIA/AutoFA`) and confirm `bash scripts/check.sh`, `colonel scrape --dry-run`, `colonel prep --dry-run`, and `colonel train --dry-run` pass cleanly.
+
+### Track B — Requires Sibling Repo, External API, or GPU Host
+
+- [ ] **`call-for-data-app` Export Schema Freeze (`v0.1-draft` → `v1.0`, `ADR-0003`, `ADR-0006`):** Mount `~/github/call-for-data-app`, reconcile `schemas/call_for_data_submission.schema.json`, `data/examples/sample_call_for_data_submission.json`, and `src/the_colonel/scraping/call_for_data.py` (confirming contributor SPDX attestation and `agent_session_trace` PII/secret scrubbing fields).
+- [ ] **Zero-Shot Base Model Probes & OpenRouter Teacher Benchmark (`ADR-0004`, `ADR-0006`):** Log `docs/research/base-model-and-teacher-spikes.md` (and schema-valid baseline probe JSONs under `results/`) measuring unmodified `nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16` and `thinkingmachines/Inkling-2-Mini` compile/correctness priors & vLLM tok/s on KernelBench L1–L2 + multi-vendor syntax sanity checks (recording the `Qwen3-Coder-30B-A3B` fallback decision), preserving raw probe traces for optional offline `NVIDIA/AutoFA` preflight & harness triage, plus DeepSeek / Kimi / Qwen / GLM quality-per-dollar scores on commit back-translation & multi-turn traces.
+- [ ] **Unsloth + TRL SFT & `AsyncGRPOTrainer` + vLLM Technical Spike on `Inkling-2-Mini` (`ADR-0004`, `ADR-0007`):** Log `docs/research/inkling-training-stack-spike.md` verifying 16-bit `message_gate.down_proj` SFT stability and `TRL AsyncGRPOTrainer` (attention-only LoRA `r=32`, vLLM `--enable-lora --tool-call-parser inkling --reasoning-parser inkling`), pinning versions/VRAM measurements in `configs/training/{sft_baseline,rlvr_grpo}.yaml` and documenting concrete `SkyRL` / `Miles` fallback triggers.
 
 ## Concrete Deliverables & Artifact Paths
 
-- Accepted ADRs in [`docs/decisions/`](../decisions/README.md): `ADR-0003` through `ADR-0010`
-- Updated [`docs/rubber-ducking.md`](../rubber-ducking.md) (all `D1`–`D8` marked `decided` with ADR links)
-- Finalized `configs/project.yaml`, `configs/scraping/sources.yaml`, `configs/training/{sft_baseline,rlvr_grpo}.yaml`, `configs/sandbox/verifier.yaml`, `configs/eval/suite.yaml`, `configs/publishing/huggingface.yaml`
-- Updated `paper/references.bib` with verified literature citations collected during scouting
+- `docs/research/corpus-source-catalog.md` (categorized source review matrix + Rejected / Reference-Only Ledger)
+- `docs/research/thermite-v1-rlvr-plugin-spec.md`
+- `docs/research/multi-hw-holdout-suite-spec.md`
+- `docs/research/github-evolution-and-spdx-audit.md` (+ `src/the_colonel/scraping/git_evolution.py` & tests)
+- `docs/research/base-model-and-teacher-spikes.md`
+- `docs/research/inkling-training-stack-spike.md`
+- Reconciled `schemas/call_for_data_submission.schema.json` (`v1.0`), `schemas/provenance_record.schema.json` (extensible `source_type`), and audited `configs/scraping/sources.yaml`
+- Updated `configs/training/{sft_baseline,rlvr_grpo}.yaml`, `configs/sandbox/verifier.yaml`, `configs/eval/suite.yaml`, and `paper/references.bib`
 
 ## Verification & Exit Gate
 
-- Every decision `D1`–`D8` in [`docs/rubber-ducking.md`](../rubber-ducking.md) has an accepted ADR in `docs/decisions/`.
-- `PYTHONPATH=src python3 -m the_colonel scrape --dry-run` passes with 100% SPDX allowlist compliance across all enabled sources.
-- `PYTHONPATH=src python3 -m the_colonel train --config configs/training/rlvr_grpo.yaml --dry-run` validates cleanly with realistic GPU/VRAM sizing.
+- Maintainer has reviewed and approved `docs/research/corpus-source-catalog.md`; every promoted entry in `configs/scraping/sources.yaml` carries `corpus_role`, `why_included`, verified allowlisted SPDX, and a pinned commit/revision.
+- `PYTHONPATH=src python3 -m the_colonel scrape --dry-run` passes with 0 SPDX violations across all enabled sources.
+- `PYTHONPATH=src python3 -m the_colonel ingest data/examples/sample_call_for_data_submission.json` validates cleanly against frozen `v1.0` schema.
+- `PYTHONPATH=src python3 -m the_colonel train --config configs/training/sft_baseline.yaml --dry-run` and `configs/training/rlvr_grpo.yaml --dry-run` pass with measured GPU/VRAM sizing.
 - `bash scripts/check.sh` exits `0`.
 
 ## Risks & Open Questions
 
-- **Moving SOTA Target:** KernelBench v2, FlashInfer-Trace, CuTeDSL, and `veRL`/`Prime-RL` APIs evolve rapidly; pin exact commit SHAs and container tags in ADRs and configs.
-- **MoE RL Stability:** If selecting `Qwen3-Coder-30B-A3B` in `D2`, verify router load-balancing stability under multi-turn GRPO before committing flagship compute.
+- **Literature & Blog License Traps:** Many arXiv preprints use arXiv's default non-exclusive license rather than `CC-BY-4.0`, and most textbooks/blogs are All Rights Reserved; strictly log non-allowlisted references in the catalog's Rejected / Reference-Only Ledger and never scrape them.
+- **`Inkling-2-Mini` Looped-MoE RL Stability (`ADR-0004`, `ADR-0007`):** Monitor router load-balancing and loop-gate gradients closely during the technical spike; trigger documented fallback to `SkyRL` / `Miles` or `Qwen3-Coder-30B-A3B` if instability persists.
+- **Sibling Repo Availability:** Reconciling `schemas/call_for_data_submission.schema.json` (`v0.1-draft` → `v1.0`) requires `~/github/call-for-data-app` mounted locally before Phase 04 community ingestion starts.
 
 ## Recommended Interactive Skill(s)
 
-- **`colonel-research-scout`** — Investigate papers, repos, SPDX licenses, GPU pricing, and framework tradeoffs with evidence-backed notes.
-- **`colonel-rubber-duck`** — Turn scouting findings into crisp user decisions and graduate them to `ADR-0003`–`ADR-0010`.
+- **`colonel-research-scout`** — Discover and categorize repos, datasets, `CC-BY-4.0` papers, open articles, and books/docs in `docs/research/corpus-source-catalog.md`, extend `source_type` if needed, and execute empirical spikes.
+- **`colonel-rubber-duck`** — Reopen an ADR or mint a new ADR only if an empirical spike hits a revisit trigger in `ADR-0003`–`ADR-0009`.
+- **`colonel-phase-planner`** — Audit Phase 03 checklist progress and exit gates before handing off to Phase 04 (`colonel-data-curator`).

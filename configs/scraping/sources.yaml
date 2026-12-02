@@ -1,153 +1,1138 @@
 # Tiered open-source data sources for scraping and ingestion (ADR-0005, ADR-0006).
 # Every enabled source MUST carry a license in configs/project.yaml spdx_allowlist.
 # GitHub sources are mined for commit histories, optimization PR diffs, issues, and docs.
-version: "0.2"
+# All Wave 1+2 entries live-verified (HEAD SHA, raw LICENSE, third_party/ tree) on 2026-12-02.
+# Human-reviewable discovery catalog & rejected/reference-only ledger:
+#   docs/research/corpus-source-catalog.md
+version: "0.5"
 git_history_mining:
   enabled: true
   extract_commit_diffs: true
   extract_pr_discussions: true
   extract_issues_and_docs: true
+corpus_roles:
+  - production_kernels
+  - optimization_evolution_diffs
+  - compiler_dsl_lowering
+  - serving_and_quantization
+  - hw_architecture_theory
+  - legacy_gpu_and_cpu_simd
+  - debugging_and_agent_traces
 sources:
+  # ============================================================================
+  # 1. NVIDIA Modern, DGX Spark, Multi-Backend Engines, Compiler DSLs & Quantization (enabled: true)
+  # ============================================================================
   - id: flash-attention
     kind: github_repo
     url: "https://github.com/Dao-AILab/flash-attention"
+    commit_sha: "a135446e42dc6af8c8e9047d55ec7632dc09dfe9"
     spdx_license: BSD-3-Clause
     tier: tier1_gold
+    corpus_role: production_kernels
+    training_stages: [sft_foundation, rlvr_task_pool]
     dsls: [cuda, cutlass, cute, triton]
     enabled: true
-    notes: "FlashAttention-2/3/4 CUDA/CuTe/Triton kernels and Hopper/Blackwell scheduling patterns."
+    why_included: "Canonical IO-aware fused attention kernels across Ampere, Hopper (WGMMA/TMA), and Blackwell showing warp specialization and shared-memory tiling."
+    notes: "Pinned @ a135446e42 (2026-12-02, BSD-3-Clause). FlashAttention-2/3/4 CUDA/CuTe/Triton kernels; exclude third_party/ (e.g., third_party/aiter/) during Phase 04 extraction."
 
   - id: flashinfer
     kind: github_repo
     url: "https://github.com/flashinfer-ai/flashinfer"
+    commit_sha: "283e69ad4c527ee39b9071a87ebacab0bf5d653f"
     spdx_license: Apache-2.0
     tier: tier1_gold
+    corpus_role: serving_and_quantization
+    training_stages: [sft_foundation, rlvr_task_pool]
     dsls: [cuda, cutlass, cute]
     enabled: true
-    notes: "Production LLM serving attention, MoE, and sampling kernels."
+    why_included: "Production ragged/paged KV-cache attention, MoE, and sampling kernels bridging raw CUDA/CuTe engineering with real LLM serving workloads."
+    notes: "Pinned @ 283e69ad4c (2026-12-02, Apache-2.0; MIT components noted in LICENSE.deepep.txt/LICENSE.kda-for-kda.txt). Exclude 3rdparty/ and 3rdparty_patches/; apply strict Phase 05 decontamination against FlashInfer-Bench."
 
   - id: triton
     kind: github_repo
     url: "https://github.com/triton-lang/triton"
+    commit_sha: "fff4684b6af96c5a7323f4e7d381770c13e3e6b5"
     spdx_license: MIT
     tier: tier1_gold
+    corpus_role: compiler_dsl_lowering
+    training_stages: [sft_foundation, rlvr_task_pool]
     dsls: [triton, mlir]
     enabled: true
-    notes: "Reference Triton tutorials, compiler passes, and kernel benchmarks."
+    why_included: "Ground-truth Triton tutorials, compiler passes, autotuning configs, and MLIR lowering patterns."
+    notes: "Pinned @ fff4684b6a (2026-12-02, MIT). Reference Triton tutorials, compiler passes, and kernel benchmarks; third_party/{amd,nvidia,proton} are MIT first-party backends (exclude third_party/f2reduce/ unless header-verified)."
 
   - id: cutlass
     kind: github_repo
     url: "https://github.com/NVIDIA/cutlass"
+    commit_sha: "3e81d0d41f8741918e7e4f83f37d219d0f3ea6dc"
     spdx_license: BSD-3-Clause
     tier: tier1_gold
+    corpus_role: production_kernels
+    training_stages: [sft_foundation, rlvr_task_pool]
     dsls: [cuda, cutlass, cute]
     enabled: true
-    notes: "CUTLASS 3.x/4.x C++ and CuTeDSL GEMM/epilogue templates across SM70-SM100."
+    why_included: "Reference CuTe layouts, collective mainloops, epilogue fusion, and GEMM/FP8/FP4 templates across SM70–SM100."
+    notes: "Pinned @ 3e81d0d41f (2026-12-02, BSD-3-Clause, CUTLASS 4.9.0). C++ and CuTeDSL GEMM/epilogue templates across SM70-SM100; clean tree (no third_party/ dirs)."
 
   - id: thunderkittens
     kind: github_repo
     url: "https://github.com/HazyResearch/ThunderKittens"
+    commit_sha: "67845f5fa48d05343dbbc1ba1403f11061f08d2d"
     spdx_license: MIT
     tier: tier1_gold
+    corpus_role: production_kernels
+    training_stages: [sft_foundation, rlvr_task_pool]
     dsls: [cuda, thunderkittens]
     enabled: true
-    notes: "Tile-centric warp-group CUDA/Blackwell kernels."
+    why_included: "Compact tile-centric warp-group CUDA abstractions demonstrating clean Hopper/Blackwell kernel design."
+    notes: "Pinned @ 67845f5fa4 (2026-12-02, MIT). Tile-centric warp-group CUDA/Blackwell kernels; clean tree (no third_party/ dirs)."
 
   - id: vllm
     kind: github_repo
     url: "https://github.com/vllm-project/vllm"
+    commit_sha: "760b17929490a339d05de5bbe52311d22c419875"
     spdx_license: Apache-2.0
     tier: tier1_gold
+    corpus_role: serving_and_quantization
+    training_stages: [sft_foundation, sft_reasoning_diffs]
     dsls: [cuda, hip, triton, cpu_simd, vllm]
     enabled: true
-    notes: "PagedAttention, quantization kernels, ROCm/CPU backends, and optimization PRs."
+    why_included: "High-signal serving optimization PR diffs, PagedAttention, FP8/AWQ/Marlin quantization kernels, and ROCm/CPU backend tuning."
+    notes: "Pinned @ 760b179294 (2026-12-02, Apache-2.0). PagedAttention, quantization kernels, ROCm/CPU backends, and optimization PRs; exclude vllm/third_party/ during Phase 04 extraction."
 
   - id: sglang
     kind: github_repo
     url: "https://github.com/sgl-project/sglang"
+    commit_sha: "0361759ad8d4be4e89f133b15d1e4ebb2260c364"
     spdx_license: Apache-2.0
     tier: tier1_gold
+    corpus_role: serving_and_quantization
+    training_stages: [sft_foundation, sft_reasoning_diffs]
     dsls: [cuda, hip, triton, sglang]
     enabled: true
-    notes: "RadixAttention, sgl-kernel, ROCm kernels, and speculative decoding PRs."
+    why_included: "RadixAttention, sgl-kernel fused serving ops, speculative decoding kernels, and high-throughput PR optimization histories."
+    notes: "Pinned @ 0361759ad8 (2026-12-02, Apache-2.0). RadixAttention, sgl-kernel, ROCm kernels, and speculative decoding PRs; exclude 3rdparty/ and python/sglang/kernels/jit/csrc/deep_select/vendor/."
 
   - id: liger-kernel
     kind: github_repo
     url: "https://github.com/linkedin/Liger-Kernel"
+    commit_sha: "ef64c48f5b772c1fd560991d752b7880e0b06b66"
     spdx_license: BSD-2-Clause
     tier: tier1_gold
+    corpus_role: production_kernels
+    training_stages: [sft_foundation, rlvr_task_pool]
     dsls: [triton]
     enabled: true
-    notes: "Memory-efficient fused Triton kernels for RMSNorm, RoPE, SwiGLU, and cross-entropy."
+    why_included: "Clean, standalone fused Triton kernels (RMSNorm, RoPE, SwiGLU, CrossEntropy) with unit tests and memory-bandwidth optimizations."
+    notes: "Pinned @ ef64c48f5b (2026-12-02, BSD-2-Clause; permissive MIT/Apache-2.0 notices in licenses/). Decontaminate against TritonBench overlap in Phase 05."
 
   - id: pytorch-inductor
     kind: github_repo
     url: "https://github.com/pytorch/pytorch"
+    commit_sha: "a9cdad7af1abc201611a1018228e4d5d22a8f5db"
     spdx_license: BSD-3-Clause
     tier: tier1_gold
+    corpus_role: compiler_dsl_lowering
+    training_stages: [sft_foundation, sft_reasoning_diffs]
     dsls: [triton, cuda, hip, cpu_simd]
     enabled: true
-    notes: "Scoped strictly to torch/_inductor codegen templates and kernel lowering."
+    why_included: "Teaches how torch.compile lowers PyTorch graphs into Triton, C++/OpenMP SIMD, and CUDA templates—our primary speedup baseline."
+    notes: "Pinned @ a9cdad7af1 (2026-12-02, BSD-3-Clause). Scoped strictly to torch/_inductor/ codegen templates and kernel lowering; exclude third_party/."
 
+  - id: deepseek-deepgemm
+    kind: github_repo
+    url: "https://github.com/deepseek-ai/DeepGEMM"
+    commit_sha: "09e7d8e7edfb12b84042526bff814844b2c1dbbf"
+    spdx_license: MIT
+    tier: tier1_gold
+    corpus_role: production_kernels
+    training_stages: [sft_foundation, rlvr_task_pool]
+    dsls: [cuda, ptx]
+    enabled: true
+    why_included: "Clean FP8 GEMM and JIT PTX/CUDA kernels targeting Hopper and Blackwell (sm_90a/sm_100)."
+    notes: "Pinned @ 09e7d8e7ed (2026-12-02, MIT). DeepSeek FP8 GEMM kernel library (separate from model weights license); exclude third-party/."
+
+  - id: deepseek-deepep
+    kind: github_repo
+    url: "https://github.com/deepseek-ai/DeepEP"
+    commit_sha: "091d508330867de3e77c00c2c1afda14bb6e1219"
+    spdx_license: MIT
+    tier: tier1_gold
+    corpus_role: production_kernels
+    training_stages: [sft_foundation]
+    dsls: [cuda]
+    enabled: true
+    why_included: "High-throughput MoE expert-parallel NVLink and RDMA communication kernels."
+    notes: "Pinned @ 091d508330 (2026-12-02, MIT). MoE all-to-all dispatch/combine communication kernels; exclude third-party/."
+
+  - id: deepseek-flashmla
+    kind: github_repo
+    url: "https://github.com/deepseek-ai/FlashMLA"
+    commit_sha: "bfba1fdfafc28fd9eb9b8e91319033976339940c"
+    spdx_license: MIT
+    tier: tier1_gold
+    corpus_role: serving_and_quantization
+    training_stages: [sft_foundation, rlvr_task_pool]
+    dsls: [cuda]
+    enabled: true
+    why_included: "Multi-head Latent Attention decoding kernels optimized for Hopper and Blackwell serving."
+    notes: "Pinned @ bfba1fdfaf (2026-12-02, MIT). MLA inference kernels; exclude csrc/3rdparty/."
+
+  - id: tilelang
+    kind: github_repo
+    url: "https://github.com/tile-ai/tilelang"
+    commit_sha: "b1950fcb081f1b07df68791ababad35f9bdb5962"
+    spdx_license: MIT
+    tier: tier1_gold
+    corpus_role: compiler_dsl_lowering
+    training_stages: [sft_foundation, rlvr_task_pool]
+    dsls: [cuda, hip]
+    enabled: true
+    why_included: "Composable tile programming DSL lowering cleanly to CUDA and AMD HIP."
+    notes: "Pinned @ b1950fcb08 (2026-12-02, MIT). Tile DSL compiler and kernel examples; exclude 3rdparty/."
+
+  - id: pytorch-helion
+    kind: github_repo
+    url: "https://github.com/pytorch/helion"
+    commit_sha: "db6889215ae9730d03a6bf66d7c4a8b3f65273a8"
+    spdx_license: BSD-3-Clause
+    tier: tier1_gold
+    corpus_role: compiler_dsl_lowering
+    training_stages: [sft_foundation, rlvr_task_pool]
+    dsls: [triton]
+    enabled: true
+    why_included: "PyTorch high-level tile DSL compiling down to Triton kernels with autotuned schedules."
+    notes: "Pinned @ db6889215a (2026-12-02, BSD-3-Clause). Meta/PyTorch Helion tile DSL; clean tree (no third_party/ dirs)."
+
+  - id: nvidia-cccl
+    kind: github_repo
+    url: "https://github.com/NVIDIA/cccl"
+    commit_sha: "4e7f46dcbb3f36fe7e709d5bfbcbe60914172e06"
+    spdx_license: Apache-2.0
+    tier: tier1_gold
+    corpus_role: production_kernels
+    training_stages: [sft_foundation]
+    dsls: [cuda]
+    enabled: true
+    why_included: "Canonical Thrust, CUB, and libcudacxx warp-level and block-level collective primitives."
+    notes: "Pinned @ 4e7f46dcbb (2026-12-02, Apache-2.0 WITH LLVM-exception). NVIDIA CUDA Core Compute Libraries; clean tree."
+
+  - id: pytorch-ao
+    kind: github_repo
+    url: "https://github.com/pytorch/ao"
+    commit_sha: "0a49cd7b6d287379c2d9da89c433fefd69366fe0"
+    spdx_license: BSD-3-Clause
+    tier: tier1_gold
+    corpus_role: serving_and_quantization
+    training_stages: [sft_foundation, rlvr_task_pool]
+    dsls: [triton, cuda, cpu_simd]
+    enabled: true
+    why_included: "PyTorch-native FP8, INT4, and microscaling (MX) quantization kernels and Triton/CUDA recipes."
+    notes: "Pinned @ 0a49cd7b6d (2026-12-02, BSD-3-Clause). PyTorch Architecture Optimization library; exclude third_party/ (third_party/cutlass/)."
+
+  - id: marlin
+    kind: github_repo
+    url: "https://github.com/IST-DASLab/marlin"
+    commit_sha: "1f25790bdd49fba53106164a24666dade68d7c90"
+    spdx_license: Apache-2.0
+    tier: tier1_gold
+    corpus_role: serving_and_quantization
+    training_stages: [sft_foundation, rlvr_task_pool]
+    dsls: [cuda]
+    enabled: true
+    why_included: "Canonical FP16xINT4 near-ideal-speedup CUDA quantized matmul kernel."
+    notes: "Pinned @ 1f25790bdd (2026-12-02, Apache-2.0). Reference low-bit dequantization + tensor-core pipelining implementation; clean tree."
+
+  - id: gemlite
+    kind: github_repo
+    url: "https://github.com/dropbox/gemlite"
+    commit_sha: "f649e80e3014bc7ca8195573683c2c440f3bd94e"
+    spdx_license: Apache-2.0
+    tier: tier1_gold
+    corpus_role: serving_and_quantization
+    training_stages: [sft_foundation, rlvr_task_pool]
+    dsls: [triton]
+    enabled: true
+    why_included: "Fast low-bit Triton GEMM and dequantization kernels for LLM serving."
+    notes: "Pinned @ f649e80e30 (2026-12-02, Apache-2.0). Mobius/Dropbox GemLite Triton quantization kernels; clean tree."
+
+  - id: exllamav2
+    kind: github_repo
+    url: "https://github.com/turboderp-org/exllamav2"
+    commit_sha: "7dc12af3a81f34ac3f27cd7602ed539b638933ca"
+    spdx_license: MIT
+    tier: tier1_gold
+    corpus_role: serving_and_quantization
+    training_stages: [sft_foundation]
+    dsls: [cuda]
+    enabled: true
+    why_included: "Consumer and legacy GPU quantized CUDA inference kernels and bit-packing patterns."
+    notes: "Pinned @ 7dc12af3a8 (2026-12-02, MIT). ExLlamaV2 CUDA quantization and attention kernels; clean tree."
+
+  - id: vllm-llm-compressor
+    kind: github_repo
+    url: "https://github.com/vllm-project/llm-compressor"
+    commit_sha: "258560ba1a598d9e2bb6f6dcaedd46adea8b6d4c"
+    spdx_license: Apache-2.0
+    tier: tier1_gold
+    corpus_role: serving_and_quantization
+    training_stages: [sft_foundation]
+    dsls: [vllm, cuda]
+    enabled: true
+    why_included: "FP8, INT4, and 2:4 sparsity quantization recipes directly aligned with vLLM serving."
+    notes: "Pinned @ 258560ba1a (2026-12-02, Apache-2.0). vLLM quantization and compression toolkit; clean tree."
+
+  - id: nvidia-tensorrt-edge-llm
+    kind: github_repo
+    url: "https://github.com/NVIDIA/TensorRT-Edge-LLM"
+    commit_sha: "513dcd18291e587c80928911a480761352f3c2d8"
+    spdx_license: Apache-2.0
+    tier: tier1_gold
+    corpus_role: serving_and_quantization
+    training_stages: [sft_foundation, sft_reasoning_diffs]
+    dsls: [cuda, cute]
+    enabled: true
+    why_included: "Zero-Python C++ edge LLM/VLM runtime featuring custom CUDA and SM100 CuTeDSL sparse-attention kernels for compact NVIDIA systems."
+    notes: "Pinned @ 513dcd1829 (2026-12-02, Apache-2.0). Exclude 3rdParty/ during Phase 04 extraction."
+
+  - id: nvidia-hyperflare-inference
+    kind: github_repo
+    url: "https://github.com/NVIDIA/hyperflare-inference"
+    commit_sha: "1fbcc3c990b5ee603de74587e119e9fa55771f3d"
+    spdx_license: Apache-2.0
+    tier: tier1_gold
+    corpus_role: serving_and_quantization
+    training_stages: [sft_foundation, sft_reasoning_diffs]
+    dsls: [cuda]
+    enabled: true
+    why_included: "Local inference engine engineered for NVIDIA SM120/SM121 (DGX Spark) bridging PyTorch+FlashInfer with a Rust CUDA-graph server."
+    notes: "Pinned @ 1fbcc3c990 (2026-12-02, Apache-2.0). Exclude packaging/ and third_party/rust/ during Phase 04 extraction."
+
+  - id: prime-rl
+    kind: github_repo
+    url: "https://github.com/PrimeIntellect-ai/prime-rl"
+    commit_sha: "ea200ba6ebf9f5a3630b3edf1a25d095f0efac5b"
+    spdx_license: Apache-2.0
+    tier: tier1_gold
+    corpus_role: production_kernels
+    training_stages: [sft_foundation, sft_reasoning_diffs]
+    dsls: [cuda, triton]
+    enabled: true
+    why_included: "Companion open-source repository for Prime Intellect Mega MoE kernels and async RL training/inference infrastructure."
+    notes: "Pinned @ ea200ba6eb (2026-12-02, Apache-2.0). Adopted as open companion to All-Rights-Reserved Prime Intellect blog post; exclude deps/."
+
+  - id: tensorfold
+    kind: github_repo
+    url: "https://github.com/ashhart/TensorFold"
+    commit_sha: "f38491ee6bc12b856d409917e5fc4a8b2ca1f3a0"
+    spdx_license: Apache-2.0
+    tier: tier2_community
+    corpus_role: serving_and_quantization
+    training_stages: [sft_foundation, sft_reasoning_diffs]
+    dsls: [cuda, metal]
+    enabled: true
+    why_included: "Zero-Python Zig LLM inference engine executing direct CUDA (including DGX Spark) and Apple Metal kernels without Python or MLX."
+    notes: "Pinned @ f38491ee6b (2026-12-02, Apache-2.0). Exclude app/mobile/vendor/ (and non-kernel UI directories app/, web/) during Phase 04 extraction."
+
+  - id: project-maya
+    kind: github_repo
+    url: "https://github.com/mw00/project-maya"
+    commit_sha: "c9f5560142fca4cc6d97acf1a44bd89cd0727d3b"
+    spdx_license: MIT
+    tier: tier2_community
+    corpus_role: serving_and_quantization
+    training_stages: [sft_foundation, sft_reasoning_diffs]
+    dsls: [cuda, hip]
+    enabled: true
+    why_included: "Multi-GPU NVIDIA/AMD MoE inference engine supporting Inkling-2 Small/Mini and large quantized MoEs with custom CUDA/HIP kernels."
+    notes: "Pinned @ c9f5560142 (2026-12-02, MIT). Exclude third_party/ (including third_party/wheels/) and root model-weight license stubs (LICENSE.*) during Phase 04 extraction."
+
+  - id: strata
+    kind: github_repo
+    url: "https://github.com/Niko1221/Strata"
+    commit_sha: "8db8753d55850a1e36cf61db19faf8f08fa90f30"
+    spdx_license: MIT
+    tier: tier2_community
+    corpus_role: serving_and_quantization
+    training_stages: [sft_foundation, sft_reasoning_diffs]
+    dsls: [cuda, sycl]
+    enabled: true
+    why_included: "C++/CUDA/SYCL local LLM inference engine demonstrating cross-vendor NVIDIA CUDA and Intel SYCL serving kernels."
+    notes: "Pinned @ 8db8753d55 (2026-12-02, MIT). Scope strictly to engine/ and docs/; exclude engine/third_party/, app/, and terminal/serve/."
+
+  # ============================================================================
+  # 2. Legacy NVIDIA (P100/V100), Intel Arc XPU, AMD ROCm, Apple Metal & CPU SIMD (enabled: true)
+  # ============================================================================
   - id: llama-cpp
     kind: github_repo
     url: "https://github.com/ggml-org/llama.cpp"
+    commit_sha: "94be107ac2f2069d8751950487fa7c117242111f"
     spdx_license: MIT
     tier: tier1_gold
+    corpus_role: legacy_gpu_and_cpu_simd
+    training_stages: [sft_foundation, sft_reasoning_diffs, rlvr_task_pool]
     dsls: [cuda, hip, metal, vulkan, opencl, cpu_simd, llama_cpp]
     enabled: true
-    notes: "GGML quantized kernels spanning legacy Pascal (SM60), Blackwell, ROCm, Metal, Vulkan, OpenCL, and CPU SIMD."
+    why_included: "Unmatched multi-backend quantized inference coverage spanning legacy SM60 Pascal, Blackwell, AMD HIP, Apple Metal, Vulkan, OpenCL, and CPU SIMD."
+    notes: "Pinned @ 94be107ac2 (2026-12-02, MIT). GGML quantized kernels across Pascal SM60 to Blackwell, ROCm, Metal, Vulkan, OpenCL, and CPU SIMD; exclude vendor/ and ui/."
 
   - id: rocm-composable-kernel
     kind: github_repo
     url: "https://github.com/ROCm/composable_kernel"
+    commit_sha: "8206f70f88f39193a6cc7d8b7df028b8a5c612b0"
     spdx_license: MIT
     tier: tier1_gold
+    corpus_role: production_kernels
+    training_stages: [sft_foundation, rlvr_task_pool]
     dsls: [hip, rocm]
     enabled: true
-    notes: "AMD ROCm/HIP MFMA and tile-level GEMM/attention kernels across CDNA/RDNA."
+    why_included: "Canonical AMD wavefront-64/MFMA tile-level GEMM and attention idioms across CDNA and RDNA architectures."
+    notes: "Pinned @ 8206f70f88 (2026-12-02, MIT). AMD ROCm/HIP MFMA and tile-level GEMM/attention kernels across CDNA/RDNA; clean tree."
 
   - id: apple-mlx
     kind: github_repo
     url: "https://github.com/ml-explore/mlx"
+    commit_sha: "6a4891e5bc7e26dbe992a552eeffc9f0e397e5e3"
     spdx_license: MIT
     tier: tier1_gold
+    corpus_role: production_kernels
+    training_stages: [sft_foundation, rlvr_task_pool]
     dsls: [metal, mlx, cpu_simd]
     enabled: true
-    notes: "Apple Silicon Metal Shading Language (MSL) and MLX quantized/attention kernels."
+    why_included: "Production Apple Silicon Metal Shading Language (MSL) simdgroup kernels, unified-memory quantization, and attention ops."
+    notes: "Pinned @ 6a4891e5bc (2026-12-02, MIT). Apple Silicon MSL and MLX quantized/attention kernels; exclude mlx/3rdparty/."
 
   - id: intel-onednn
     kind: github_repo
     url: "https://github.com/uxlfoundation/oneDNN"
+    commit_sha: "a264c31a1274903121a1b0f8106a7b6e73013a73"
     spdx_license: Apache-2.0
     tier: tier1_gold
+    corpus_role: legacy_gpu_and_cpu_simd
+    training_stages: [sft_foundation]
     dsls: [cpu_simd, opencl]
     enabled: true
-    notes: "CPU SIMD (AVX2/AVX-512/AMX/NEON) and OpenCL/SYCL deep learning primitives."
+    why_included: "Deep CPU SIMD (AVX2, AVX-512, AMX, NEON) cache-blocking, microkernel packing, and OpenCL primitive patterns."
+    notes: "Pinned @ a264c31a12 (2026-12-02, Apache-2.0). CPU SIMD (AVX2/AVX-512/AMX/NEON) and OpenCL/SYCL deep learning primitives; exclude third_party/."
 
-  - id: gpumode-kernelbook
-    kind: hf_dataset
-    url: "https://huggingface.co/datasets/GPUMODE/KernelBook"
-    spdx_license: MIT
-    tier: tier2_community
-    dsls: [triton]
-    enabled: true
-    notes: "Paired PyTorch-to-Triton kernel corpus; audit per-row license fields on ingest."
-
-  - id: flashinfer-trace
-    kind: hf_dataset
-    url: "https://huggingface.co/datasets/flashinfer-ai/flashinfer-trace"
+  - id: tensorless
+    kind: github_repo
+    url: "https://github.com/iammrduncan/tensorless"
+    commit_sha: "ca6a82295f330e46a11d9ba1f9e02df1b2ba22c8"
     spdx_license: Apache-2.0
     tier: tier2_community
-    dsls: [cuda, triton, cutlass]
+    corpus_role: legacy_gpu_and_cpu_simd
+    training_stages: [sft_foundation, sft_reasoning_diffs, rlvr_task_pool]
+    dsls: [cuda, llama_cpp]
     enabled: true
-    notes: "Production LLM serving kernel workloads and shapes (verify exact repo slug before full pull)."
+    why_included: "Custom legacy NVIDIA Tesla P100 (sm_60) low-bit quantization and inference engine optimization recipes."
+    notes: "Pinned @ ca6a82295f (2026-12-02, Apache-2.0 with MIT upstream llama.cpp/ggml notices in LICENSES/). Exclude engine/vendor/."
 
+  - id: scream-p100
+    kind: github_repo
+    url: "https://github.com/Megla123/Scream-P100"
+    commit_sha: "b9e9c66b4f986d2fa78f588a64829dd01865281d"
+    spdx_license: MIT
+    tier: tier2_community
+    corpus_role: legacy_gpu_and_cpu_simd
+    training_stages: [sft_foundation, sft_reasoning_diffs, rlvr_task_pool]
+    dsls: [cuda, llama_cpp]
+    enabled: true
+    why_included: "Dual Tesla P100 (sm_60) MoE inference engine featuring custom engine-inkling2 CUDA kernels and PCIe 3.0 multi-GPU optimization."
+    notes: "Pinned @ b9e9c66b4f (2026-12-02, MIT). Dual Tesla P100 engine-inkling2 (ink2) kernels; exclude third_party/."
+
+  - id: inkwell
+    kind: github_repo
+    url: "https://github.com/ash-eriga/inkwell"
+    commit_sha: "b262f85713fa67085b1a1ac1ca46f7b727eb762c"
+    spdx_license: MIT
+    tier: tier2_community
+    corpus_role: legacy_gpu_and_cpu_simd
+    training_stages: [sft_foundation, sft_reasoning_diffs, rlvr_task_pool]
+    dsls: [cuda, ptx]
+    enabled: true
+    why_included: "Standalone Rust+CUDA Inkling-2 MoE EXL3 engine with Pascal SASS NOP-stripping (ch2nopless) and P100 sm_60 half2 prefill/decode kernels."
+    notes: "Pinned @ b262f85713 (2026-12-02, MIT). Pascal SASS/PTX & EXL3 MoE CUDA kernels; exclude third_party/ggml/."
+
+  - id: flash-attention-v100
+    kind: github_repo
+    url: "https://github.com/ai-bond/flash-attention-v100"
+    commit_sha: "1446e6cb999eb16ba93133818e4f1e2910899791"
+    spdx_license: BSD-3-Clause
+    tier: tier2_community
+    corpus_role: production_kernels
+    training_stages: [sft_foundation, rlvr_task_pool]
+    dsls: [cuda]
+    enabled: true
+    why_included: "Ground-up FlashAttention-2 CUDA implementation engineered specifically for NVIDIA Tesla V100 (Volta sm_70) without CUTLASS."
+    notes: "Pinned @ 1446e6cb99 (2026-12-02, BSD-3-Clause). Volta sm_70 FlashAttention-2 kernels; clean tree (no third_party/ dirs)."
+
+  - id: xformers
+    kind: github_repo
+    url: "https://github.com/facebookresearch/xformers"
+    commit_sha: "25217ff933c4d6d29dcc4e26d487ab8e1c327fc1"
+    spdx_license: BSD-3-Clause
+    tier: tier1_gold
+    corpus_role: production_kernels
+    training_stages: [sft_foundation, rlvr_task_pool]
+    dsls: [cuda, triton]
+    enabled: true
+    why_included: "Modular Transformer attention operators retaining NVIDIA Volta sm_70 memory-efficient CUDA/CUTLASS and Triton paths."
+    notes: "Pinned @ 25217ff933 (2026-12-02, BSD-3-Clause). Modular attention with Volta sm_70 coverage; exclude third_party/cutlass/."
+
+  - id: nvidia-fastertransformer
+    kind: github_repo
+    url: "https://github.com/NVIDIA/FasterTransformer"
+    commit_sha: "df4a7534860137e060e18d2ebf019906120ea204"
+    spdx_license: Apache-2.0
+    tier: tier1_gold
+    corpus_role: legacy_gpu_and_cpu_simd
+    training_stages: [sft_foundation]
+    dsls: [cuda]
+    enabled: true
+    why_included: "Canonical NVIDIA Volta (sm_70) WMMA Tensor Core attention, GEMM, and fused Transformer decoding kernels."
+    notes: "Pinned @ df4a753486 (2026-12-02, Apache-2.0). Maintenance-mode repo retained specifically for sm_70 Volta WMMA idioms; exclude 3rdparty/."
+
+  - id: vllm-xpu-kernels
+    kind: github_repo
+    url: "https://github.com/vllm-project/vllm-xpu-kernels"
+    commit_sha: "671f1202eb76a565406e915eab45c02ea76fadd5"
+    spdx_license: Apache-2.0
+    tier: tier1_gold
+    corpus_role: serving_and_quantization
+    training_stages: [sft_foundation, rlvr_task_pool]
+    dsls: [sycl, xpu, vllm]
+    enabled: true
+    why_included: "Active vLLM custom SYCL/XPU kernels accelerating LLM attention, MoE, and quantization on Intel Arc (Xe2/B70) GPUs."
+    notes: "Pinned @ 671f1202eb (2026-12-02, Apache-2.0). Active vLLM Intel Arc XPU kernels; clean tree (no third_party/ dirs)."
+
+  - id: intel-torch-xpu-ops
+    kind: github_repo
+    url: "https://github.com/intel/torch-xpu-ops"
+    commit_sha: "38e3245c6572e76fcf176aabb8b2567258562a1a"
+    spdx_license: Apache-2.0
+    tier: tier1_gold
+    corpus_role: production_kernels
+    training_stages: [sft_foundation, rlvr_task_pool]
+    dsls: [sycl, xpu]
+    enabled: true
+    why_included: "Active upstream PyTorch Intel XPU SYCL operator library (successor to archived IPEX) targeting Intel Arc Xe2 GPUs."
+    notes: "Pinned @ 38e3245c65 (2026-12-02, Apache-2.0). Active PyTorch Intel XPU operators; clean tree (no third_party/ dirs)."
+
+  - id: intel-xpu-backend-for-triton
+    kind: github_repo
+    url: "https://github.com/intel/intel-xpu-backend-for-triton"
+    commit_sha: "b00dad0f9e7fe47fe687351518a8eb88519448f9"
+    spdx_license: MIT
+    tier: tier1_gold
+    corpus_role: compiler_dsl_lowering
+    training_stages: [sft_foundation, rlvr_task_pool]
+    dsls: [triton, sycl, xpu, mlir]
+    enabled: true
+    why_included: "Active Intel Xe2/Arc Triton compiler backend covering MLIR-to-SPIR-V/Intel-GPU lowering and XPU kernel optimizations."
+    notes: "Pinned @ b00dad0f9e (2026-12-02, MIT). Scope Intel XPU backend under third_party/intel/; exclude benchmarks/third_party/ and dedup upstream third_party/{amd,nvidia,proton} against triton."
+
+  - id: rocm-aiter
+    kind: github_repo
+    url: "https://github.com/ROCm/aiter"
+    commit_sha: "ab549a2bab0dd8c9dfa61b926956b3bdc1599c4b"
+    spdx_license: MIT
+    tier: tier1_gold
+    corpus_role: production_kernels
+    training_stages: [sft_foundation, rlvr_task_pool]
+    dsls: [hip, rocm, triton]
+    enabled: true
+    why_included: "AMD's flagship MI300X/CDNA AI operator, attention, and inference kernel engine."
+    notes: "Pinned @ ab549a2bab (2026-12-02, MIT). AI Tensor Engine for ROCm; exclude 3rdparty/."
+
+  - id: rocm-hip
+    kind: github_repo
+    url: "https://github.com/ROCm/HIP"
+    commit_sha: "7862ec3ae8cc3482c1d5fdfc61fe34e9db66c10c"
+    spdx_license: MIT
+    tier: tier1_gold
+    corpus_role: compiler_dsl_lowering
+    training_stages: [sft_foundation]
+    dsls: [hip, rocm]
+    enabled: true
+    why_included: "Core AMD HIP runtime, kernel language headers, and CUDA-to-HIP porting idioms."
+    notes: "Pinned @ 7862ec3ae8 (2026-12-02, MIT). ROCm HIP core repository; clean tree."
+
+  - id: apple-mlx-lm
+    kind: github_repo
+    url: "https://github.com/ml-explore/mlx-lm"
+    commit_sha: "3c5fda5c25b7a0822fbd5db7d4b9223a6f9a18ca"
+    spdx_license: MIT
+    tier: tier1_gold
+    corpus_role: serving_and_quantization
+    training_stages: [sft_foundation]
+    dsls: [metal, mlx]
+    enabled: true
+    why_included: "Apple Silicon Metal/MLX LLM serving, KV-cache management, and low-bit quantization recipes."
+    notes: "Pinned @ 3c5fda5c25 (2026-12-02, MIT). MLX language model serving engine; clean tree."
+
+  - id: metal-flash-attention
+    kind: github_repo
+    url: "https://github.com/philipturner/metal-flash-attention"
+    commit_sha: "8671cddc38f19a6eadb804dee6a3ca2954b8bf32"
+    spdx_license: MIT
+    tier: tier1_gold
+    corpus_role: production_kernels
+    training_stages: [sft_foundation, rlvr_task_pool]
+    dsls: [metal]
+    enabled: true
+    why_included: "Hand-tuned Apple Silicon Metal FlashAttention kernels demonstrating simdgroup matrix tiling."
+    notes: "Pinned @ 8671cddc38 (2026-12-02, MIT). Metal FlashAttention implementation; clean tree."
+
+  - id: ggml
+    kind: github_repo
+    url: "https://github.com/ggml-org/ggml"
+    commit_sha: "bb877c0c51f38c52ee2d5e41d58e3d0c20f3fed4"
+    spdx_license: MIT
+    tier: tier1_gold
+    corpus_role: legacy_gpu_and_cpu_simd
+    training_stages: [sft_foundation, rlvr_task_pool]
+    dsls: [cuda, hip, metal, vulkan, opencl, cpu_simd]
+    enabled: true
+    why_included: "Core multi-backend quantized tensor microkernels across legacy GPUs, AMD, Apple, Vulkan, OpenCL, and CPU SIMD."
+    notes: "Pinned @ bb877c0c51 (2026-12-02, MIT). GGML tensor backend library; clean tree."
+
+  - id: google-highway
+    kind: github_repo
+    url: "https://github.com/google/highway"
+    commit_sha: "175af922f54f6338663686d92710912727255d0e"
+    spdx_license: Apache-2.0
+    tier: tier1_gold
+    corpus_role: legacy_gpu_and_cpu_simd
+    training_stages: [sft_foundation]
+    dsls: [cpu_simd]
+    enabled: true
+    why_included: "Portable C++ SIMD abstractions and low-level AVX2, AVX-512, NEON, and SVE idioms."
+    notes: "Pinned @ 175af922f5 (2026-12-02, dual Apache-2.0 / BSD-3-Clause; ingested under Apache-2.0). Clean tree."
+
+  - id: google-xnnpack
+    kind: github_repo
+    url: "https://github.com/google/XNNPACK"
+    commit_sha: "01764f044c3926d58dd61b51cbb6597539b689e6"
+    spdx_license: BSD-3-Clause
+    tier: tier1_gold
+    corpus_role: legacy_gpu_and_cpu_simd
+    training_stages: [sft_foundation]
+    dsls: [cpu_simd]
+    enabled: true
+    why_included: "Production ARM NEON and x86 AVX2/AVX-512 FP16/INT8 neural network microkernels."
+    notes: "Pinned @ 01764f044c (2026-12-02, BSD-3-Clause). Google/Meta XNNPACK CPU microkernel library; exclude third_party/."
+
+  - id: tencent-ncnn
+    kind: github_repo
+    url: "https://github.com/Tencent/ncnn"
+    commit_sha: "e8a008917ed6e477b14abf48ccb3a95fe6a778f6"
+    spdx_license: BSD-3-Clause
+    tier: tier1_gold
+    corpus_role: legacy_gpu_and_cpu_simd
+    training_stages: [sft_foundation]
+    dsls: [vulkan, cpu_simd]
+    enabled: true
+    why_included: "Production Vulkan compute shaders and ARM/x86 SIMD inference operator kernels."
+    notes: "Pinned @ e8a008917e (2026-12-02, BSD-3-Clause). Clean tree (no third_party/ dirs at HEAD)."
+
+  - id: kompute
+    kind: github_repo
+    url: "https://github.com/KomputeProject/kompute"
+    commit_sha: "267e019ec419ae57f634b341983b60972924b58f"
+    spdx_license: Apache-2.0
+    tier: tier1_gold
+    corpus_role: legacy_gpu_and_cpu_simd
+    training_stages: [sft_foundation]
+    dsls: [vulkan]
+    enabled: true
+    why_included: "Clean cross-vendor Vulkan compute shader framework and GPU compute examples."
+    notes: "Pinned @ 267e019ec4 (2026-12-02, Apache-2.0). LF AI & Data Kompute repository; exclude external/bin/."
+
+  - id: flame-blis
+    kind: github_repo
+    url: "https://github.com/flame/blis"
+    commit_sha: "a8037cfc4330030c726efaec1ffeb1f93d468aa3"
+    spdx_license: BSD-3-Clause
+    tier: tier1_gold
+    corpus_role: legacy_gpu_and_cpu_simd
+    training_stages: [sft_foundation]
+    dsls: [cpu_simd]
+    enabled: true
+    why_included: "Reference CPU cache-blocking, matrix packing, and SIMD GEMM microkernel architecture."
+    notes: "Pinned @ a8037cfc43 (2026-12-02, BSD-3-Clause). BLIS framework; exclude vendor/."
+
+  - id: openblas
+    kind: github_repo
+    url: "https://github.com/OpenMathLib/OpenBLAS"
+    commit_sha: "4ae1cdcb8c3a7b5310d541c8101d3f5f3be03208"
+    spdx_license: BSD-3-Clause
+    tier: tier1_gold
+    corpus_role: legacy_gpu_and_cpu_simd
+    training_stages: [sft_foundation]
+    dsls: [cpu_simd]
+    enabled: true
+    why_included: "Hand-tuned multi-architecture x86/ARM CPU SIMD BLAS microkernels."
+    notes: "Pinned @ 4ae1cdcb8c (2026-12-02, BSD-3-Clause). OpenBLAS repository (nested BSD-3-Clause licenses in lapack-netlib/ and relapack/)."
+
+  - id: llamafile
+    kind: github_repo
+    url: "https://github.com/mozilla-ai/llamafile"
+    commit_sha: "3c6f7c53133f2da6c4341ab0432730c0ee6c9d0e"
+    spdx_license: Apache-2.0
+    tier: tier1_gold
+    corpus_role: legacy_gpu_and_cpu_simd
+    training_stages: [sft_foundation]
+    dsls: [cpu_simd, cuda, llama_cpp]
+    enabled: true
+    why_included: "tinyBLAS hand-tuned CPU AVX/NEON and GPU matmul microkernels."
+    notes: "Pinned @ 3c6f7c5313 (2026-12-02, Apache-2.0 with MIT llama.cpp/ggml integration components). Exclude third_party/."
+
+  # ============================================================================
+  # 3. Explicitly CC-BY-4.0 Research Papers (tier4_literature, enabled: true)
+  # ============================================================================
+  - id: paper-flashattention-3
+    kind: arxiv_paper
+    url: "https://arxiv.org/abs/2407.08608"
+    spdx_license: CC-BY-4.0
+    tier: tier4_literature
+    corpus_role: hw_architecture_theory
+    training_stages: [sft_reasoning_docs]
+    dsls: [cuda, cutlass, cute]
+    enabled: true
+    why_included: "Explains Hopper WGMMA, TMA, warp specialization, and FP8 low-precision attention scheduling theory."
+    notes: "Live-verified CC-BY-4.0 on arxiv.org (2026-12-02)."
+
+  - id: paper-pagedattention-vllm
+    kind: arxiv_paper
+    url: "https://arxiv.org/abs/2309.06180"
+    spdx_license: CC-BY-4.0
+    tier: tier4_literature
+    corpus_role: hw_architecture_theory
+    training_stages: [sft_reasoning_docs]
+    dsls: [vllm, cuda]
+    enabled: true
+    why_included: "Explains virtual-memory KV-cache paging and LLM serving memory bandwidth optimization theory."
+    notes: "Live-verified CC-BY-4.0 on arxiv.org (2026-12-02)."
+
+  - id: paper-tilelang
+    kind: arxiv_paper
+    url: "https://arxiv.org/abs/2504.17577"
+    spdx_license: CC-BY-4.0
+    tier: tier4_literature
+    corpus_role: hw_architecture_theory
+    training_stages: [sft_reasoning_docs]
+    dsls: [cuda, hip]
+    enabled: true
+    why_included: "Formalizes composable tiled programming, layout inference, and thread/warp scheduling across GPU vendors."
+    notes: "Live-verified CC-BY-4.0 on arxiv.org (2026-12-02)."
+
+  - id: paper-marlin
+    kind: arxiv_paper
+    url: "https://arxiv.org/abs/2408.11743"
+    spdx_license: CC-BY-4.0
+    tier: tier4_literature
+    corpus_role: hw_architecture_theory
+    training_stages: [sft_reasoning_docs]
+    dsls: [cuda]
+    enabled: true
+    why_included: "Explains mixed-precision FP16xINT4 dequantization, async global-to-shared pipelining, and warp striping."
+    notes: "Live-verified CC-BY-4.0 on arxiv.org (2026-12-02)."
+
+  - id: paper-dissecting-blackwell
+    kind: arxiv_paper
+    url: "https://arxiv.org/abs/2507.10789"
+    spdx_license: CC-BY-4.0
+    tier: tier4_literature
+    corpus_role: hw_architecture_theory
+    training_stages: [sft_reasoning_docs]
+    dsls: [cuda, ptx]
+    enabled: true
+    why_included: "Empirical microbenchmarks of NVIDIA Blackwell TMEM, 5th-gen FP4/FP6 Tensor Cores, and memory hierarchy."
+    notes: "Live-verified CC-BY-4.0 on arxiv.org (2026-12-02)."
+
+  - id: paper-microbenchmarking-blackwell
+    kind: arxiv_paper
+    url: "https://arxiv.org/abs/2512.02189"
+    spdx_license: CC-BY-4.0
+    tier: tier4_literature
+    corpus_role: hw_architecture_theory
+    training_stages: [sft_reasoning_docs]
+    dsls: [cuda, ptx]
+    enabled: true
+    why_included: "In-depth Blackwell instruction latency, throughput, and cache hierarchy microarchitecture analysis."
+    notes: "Live-verified CC-BY-4.0 on arxiv.org (2026-12-02)."
+
+  - id: paper-analytical-gpu-perf-modeling
+    kind: arxiv_paper
+    url: "https://arxiv.org/abs/2605.04178"
+    spdx_license: CC-BY-4.0
+    tier: tier4_literature
+    corpus_role: hw_architecture_theory
+    training_stages: [sft_reasoning_docs]
+    dsls: [cuda, hip, rocm]
+    enabled: true
+    why_included: "Cross-vendor AMD CDNA3 and NVIDIA Blackwell analytical roofline performance modeling."
+    notes: "Live-verified CC-BY-4.0 on arxiv.org (2026-12-02)."
+
+  # ============================================================================
+  # 4. Technical Articles, Open Books, Official Docs & Courses (enabled: true)
+  # ============================================================================
+  - id: siboehm-sgemm-cuda
+    kind: technical_article
+    url: "https://github.com/siboehm/SGEMM_CUDA"
+    commit_sha: "5a7dcc513d951ba764d51bc9d587b3163f3a894d"
+    spdx_license: MIT
+    tier: tier4_literature
+    corpus_role: optimization_evolution_diffs
+    training_stages: [sft_reasoning_diffs, sft_reasoning_docs]
+    dsls: [cuda]
+    enabled: true
+    why_included: "Iconic 10-step CUDA SGEMM optimization worklog progressing from naive kernels through SMEM tiling, vectorization, and warptiling."
+    notes: "Pinned @ 5a7dcc513d (2026-12-02, MIT). Code and step-by-step optimization write-up; clean tree."
+
+  - id: modal-gpu-glossary
+    kind: open_docs_or_book
+    url: "https://github.com/modal-labs/gpu-glossary"
+    commit_sha: "9597497a3d8102c9cd17fc35ff06af5d97928275"
+    spdx_license: CC-BY-4.0
+    tier: tier4_literature
+    corpus_role: hw_architecture_theory
+    training_stages: [sft_reasoning_docs]
+    dsls: [cuda, ptx]
+    enabled: true
+    why_included: "Structured reference covering NVIDIA SMs, warps, Tensor Cores, PTX, SASS, and memory hierarchy."
+    notes: "Pinned @ 9597497a3d (2026-12-02, CC-BY-4.0 prose in gpu-glossary/LICENSE with MIT root tooling LICENSE). Clean tree."
+
+  - id: gpu-parallel-book
+    kind: open_docs_or_book
+    url: "https://github.com/arpanpathak/gpu-parallel-book"
+    commit_sha: "c3c340e4ed4283525c486d24486b1575f36ca6ec"
+    spdx_license: MIT
+    tier: tier4_literature
+    corpus_role: hw_architecture_theory
+    training_stages: [sft_reasoning_docs]
+    dsls: [cuda]
+    enabled: true
+    why_included: "Open-source GPU parallel programming textbook covering warps, SMs, memory tiers, reductions, scans, and matmul."
+    notes: "Pinned @ c3c340e4ed (2026-12-02, MIT). Open GPU textbook and kernel walkthroughs; clean tree."
+
+  - id: rocm-docs
+    kind: open_docs_or_book
+    url: "https://github.com/ROCm/rocm-docs"
+    commit_sha: "ec16c51249ea7b9ceace88618a0a82b07e685244"
+    spdx_license: MIT
+    tier: tier4_literature
+    corpus_role: hw_architecture_theory
+    training_stages: [sft_reasoning_docs]
+    dsls: [hip, rocm]
+    enabled: true
+    why_included: "Official AMD ROCm/HIP hardware architecture and kernel optimization documentation."
+    notes: "Pinned @ ec16c51249 (2026-12-02, MIT). ROCm documentation source; clean tree."
+
+  - id: khronos-opencl-guide
+    kind: open_docs_or_book
+    url: "https://github.com/KhronosGroup/OpenCL-Guide"
+    commit_sha: "1269ba618ecab9f4feb6f8a083bbb0f4c63eb56d"
+    spdx_license: CC-BY-4.0
+    tier: tier4_literature
+    corpus_role: legacy_gpu_and_cpu_simd
+    training_stages: [sft_reasoning_docs]
+    dsls: [opencl]
+    enabled: true
+    why_included: "Official Khronos OpenCL programming guide supporting cross-vendor and legacy GPU optimization."
+    notes: "Pinned @ 1269ba618e (2026-12-02, CC-BY-4.0). Khronos OpenCL developer guide; clean tree."
+
+  - id: llvm-gpu-mlir-docs
+    kind: open_docs_or_book
+    url: "https://github.com/llvm/llvm-project"
+    commit_sha: "7c3d7ba8e1983b8811781585f5e74e67d72f04f4"
+    spdx_license: Apache-2.0
+    tier: tier4_literature
+    corpus_role: compiler_dsl_lowering
+    training_stages: [sft_reasoning_docs]
+    dsls: [ptx, rocm, mlir]
+    enabled: true
+    why_included: "Official LLVM NVPTXUsage, AMDGPUUsage, and MLIR GPU dialect lowering documentation."
+    notes: "Pinned @ 7c3d7ba8e1 (2026-12-02, Apache-2.0 WITH LLVM-exception). Scoped strictly to llvm/docs/NVPTXUsage.rst, AMDGPUUsage.rst, and mlir/docs/; exclude third-party/."
+
+  - id: axdsl-community-tutorial
+    kind: open_docs_or_book
+    url: "https://github.com/AXERA-TECH/axdsl-community-tutorial"
+    commit_sha: "e1199880b7ee86b668c94d750dce8a07e0a12ede"
+    spdx_license: BSD-3-Clause
+    tier: tier4_literature
+    corpus_role: compiler_dsl_lowering
+    training_stages: [sft_reasoning_docs, sft_foundation]
+    dsls: [axdsl]
+    enabled: true
+    why_included: "AX8860 NPU Python Kernel DSL (AXDSL) tutorial covering @ax.builder Graph IR, explicit DDR/OCM tiling, dynamic control flow, and PYRUN/CRUN/BRUN verification."
+    notes: "Pinned @ e1199880b7 (2026-12-02, BSD-3-Clause). GitHub Markdown/Python source used directly; clean tree (no third_party/ dirs)."
+
+  - id: pulsar2-docs
+    kind: open_docs_or_book
+    url: "https://github.com/AXERA-TECH/pulsar2-docs"
+    commit_sha: "99daff6b5f8d64c24af93152571757b028869ac7"
+    spdx_license: BSD-3-Clause
+    tier: tier4_literature
+    corpus_role: compiler_dsl_lowering
+    training_stages: [sft_reasoning_docs]
+    dsls: [axdsl]
+    enabled: true
+    why_included: "Official Pulsar2 AI toolchain and Axera Neutron NPU (AX8860/AX650) architecture, 4-bit QAT, and NPU trace documentation (Chinese)."
+    notes: "Pinned @ 99daff6b5f (2026-12-02, BSD-3-Clause). GitHub source used instead of All-Rights-Reserved ReadTheDocs rendered site; exclude binary .onnx/.zip fixtures."
+
+  - id: pulsar2-docs-en
+    kind: open_docs_or_book
+    url: "https://github.com/AXERA-TECH/pulsar2-docs-en"
+    commit_sha: "83fa86a48e45efeda24d572d7514ffc58dfc480f"
+    spdx_license: BSD-3-Clause
+    tier: tier4_literature
+    corpus_role: compiler_dsl_lowering
+    training_stages: [sft_reasoning_docs]
+    dsls: [axdsl]
+    enabled: true
+    why_included: "Official English Pulsar2 AI toolchain and Axera Neutron NPU architecture, model conversion, and profiling manual."
+    notes: "Pinned @ 83fa86a48e (2026-12-02, BSD-3-Clause). GitHub source used instead of All-Rights-Reserved ReadTheDocs rendered site; exclude binary .onnx fixtures."
+
+  - id: gpu-puzzles
+    kind: course_or_puzzle
+    url: "https://github.com/srush/GPU-Puzzles"
+    commit_sha: "b3c4b237d7f0dc6d82055b753c8ea6e0cbb845eb"
+    spdx_license: MIT
+    tier: tier4_literature
+    corpus_role: hw_architecture_theory
+    training_stages: [sft_foundation, rlvr_task_pool]
+    dsls: [cuda]
+    enabled: true
+    why_included: "Progressive interactive GPU indexing, shared-memory tiling, and thread-synchronization puzzles with unit tests."
+    notes: "Pinned @ b3c4b237d7 (2026-12-02, MIT). Sasha Rush GPU Puzzles; clean tree."
+
+  - id: triton-puzzles
+    kind: course_or_puzzle
+    url: "https://github.com/gpu-mode/Triton-Puzzles"
+    commit_sha: "4d794abed02292081500ebf4b1e35cd5fc5fb019"
+    spdx_license: Apache-2.0
+    tier: tier4_literature
+    corpus_role: production_kernels
+    training_stages: [sft_foundation, rlvr_task_pool]
+    dsls: [triton]
+    enabled: true
+    why_included: "Progressive Triton kernel optimization puzzles with verified reference tests."
+    notes: "Pinned @ 4d794abed0 (2026-12-02, Apache-2.0 — corrected from MIT after live raw LICENSE inspection). Clean tree."
+
+  - id: gpumode-lectures
+    kind: course_or_puzzle
+    url: "https://github.com/gpu-mode/lectures"
+    commit_sha: "77a8df418834e5789c12da23e7d2719e0efabef1"
+    spdx_license: Apache-2.0
+    tier: tier4_literature
+    corpus_role: hw_architecture_theory
+    training_stages: [sft_reasoning_docs]
+    dsls: [cuda, triton]
+    enabled: true
+    why_included: "GPU MODE community lecture code and slides covering CUDA, Triton, profiling, and quantization."
+    notes: "Pinned @ 77a8df4188 (2026-12-02, Apache-2.0). Official GPU MODE lecture materials repository; clean tree."
+
+  # ============================================================================
+  # 5. Community Intake (enabled: true)
+  # ============================================================================
   - id: call-for-data-community
     kind: call_for_data
     url: "local://~/github/call-for-data-app/exports"
     spdx_license: Apache-2.0
     tier: tier2_community
-    dsls: [cuda, ptx, triton, cutlass, cute, thunderkittens, hip, rocm, metal, mlx, vulkan, opencl, cpu_simd, llama_cpp, vllm, sglang, mlir]
+    corpus_role: debugging_and_agent_traces
+    training_stages: [sft_foundation, sft_reasoning_diffs, rlvr_task_pool]
+    dsls: [cuda, ptx, triton, cutlass, cute, thunderkittens, hip, rocm, sycl, xpu, metal, mlx, vulkan, opencl, axdsl, cpu_simd, llama_cpp, vllm, sglang, mlir]
     enabled: true
+    why_included: "Real-world community kernel pairs, profiler traces, legacy hardware recipes, and consented multi-turn coding agent trajectories."
     notes: "Consented community kernel drops & agent session traces from call-for-data-app; validated against schemas/call_for_data_submission.schema.json and SPDX allowlist."
+
+  # ============================================================================
+  # 6. Pilot Queue (enabled: false — Pending Subdir License / Scope / Contamination Audit)
+  # ============================================================================
+  - id: nvidia-tensorrt-llm
+    kind: github_repo
+    url: "https://github.com/NVIDIA/TensorRT-LLM"
+    commit_sha: "3b79ec91b813a43ec59b2364feab9383c2db4246"
+    spdx_license: Apache-2.0
+    tier: tier1_gold
+    corpus_role: serving_and_quantization
+    training_stages: [sft_foundation, sft_reasoning_diffs]
+    dsls: [cuda, cutlass]
+    enabled: false
+    why_included: "Production FP8/FP4/INT4 GEMM, attention, and MoE serving kernels."
+    notes: "PILOT (pinned @ 3b79ec91b8, 2026-12-02, Apache-2.0): audit 3rdparty/ headers and exclude 3rdparty/ plus non-allowlisted vendor blobs before enabling."
+
+  - id: bitsandbytes
+    kind: github_repo
+    url: "https://github.com/bitsandbytes-foundation/bitsandbytes"
+    commit_sha: "be0de797e4647d4f35195795da1ed03956670494"
+    spdx_license: MIT
+    tier: tier1_gold
+    corpus_role: serving_and_quantization
+    training_stages: [sft_foundation]
+    dsls: [cuda, hip]
+    enabled: false
+    why_included: "8-bit, NF4, and FP4 CUDA/ROCm quantization kernels."
+    notes: "PILOT (pinned @ be0de797e4, 2026-12-02, MIT, clean root tree): run per-file SPDX header check across csrc/ CUDA/ROCm subdirectories before enabling."
+
+  - id: apache-tvm
+    kind: github_repo
+    url: "https://github.com/apache/tvm"
+    commit_sha: "958f45a7eb50bd5b0d17a7e3332da983d7c711fe"
+    spdx_license: Apache-2.0
+    tier: tier1_gold
+    corpus_role: compiler_dsl_lowering
+    training_stages: [sft_foundation]
+    dsls: [cuda, hip, vulkan, cpu_simd]
+    enabled: false
+    why_included: "Multi-target tensor compiler schedules and GPU/CPU codegen passes."
+    notes: "PILOT (pinned @ 958f45a7eb, 2026-12-02, Apache-2.0): exclude 3rdparty/ and define strict include-globs scoped to tensor schedules and codegen dirs before enabling."
+
+  - id: iree
+    kind: github_repo
+    url: "https://github.com/iree-org/iree"
+    commit_sha: "ac2d0966a3fcae2055bf27fb79bad2fe20a2933e"
+    spdx_license: Apache-2.0
+    tier: tier1_gold
+    corpus_role: compiler_dsl_lowering
+    training_stages: [sft_foundation]
+    dsls: [mlir, cuda, vulkan, cpu_simd]
+    enabled: false
+    why_included: "MLIR-to-GPU/Vulkan/CPU lowering pipelines and tiling heuristics."
+    notes: "PILOT (pinned @ ac2d0966a3, 2026-12-02, Apache-2.0 WITH LLVM-exception): exclude third_party/, build_tools/third_party/, tests/external/ and scope strictly to MLIR lowering passes before enabling."
+
+  - id: rocm-libraries
+    kind: github_repo
+    url: "https://github.com/ROCm/rocm-libraries"
+    commit_sha: "16d430b49e32e0a0c323f80d4e787d7f9a048909"
+    spdx_license: MIT
+    tier: tier1_gold
+    corpus_role: production_kernels
+    training_stages: [sft_foundation]
+    dsls: [hip, rocm]
+    enabled: false
+    why_included: "Monorepo home of modern AMD hipBLASLt, rocPRIM, and rocBLAS kernels."
+    notes: "PILOT (pinned @ 16d430b49e, 2026-12-02, NO_ROOT_LICENSE_FILE; 85 nested component licenses): enable only per-subfolder MIT-audited directories under projects/."
+
+  - id: amd-kernel-vault
+    kind: github_repo
+    url: "https://github.com/AMD-AGI/AMDKernelVault"
+    commit_sha: "d678cfcb324976400d0badc0a722fb0a1d0c4528"
+    spdx_license: Apache-2.0
+    tier: tier2_community
+    corpus_role: production_kernels
+    training_stages: [sft_foundation, rlvr_task_pool]
+    dsls: [hip, rocm, triton]
+    enabled: false
+    why_included: "MI300X HIP and Triton kernel generation and RLVR recipes."
+    notes: "PILOT (pinned @ d678cfcb32, 2026-12-02, Apache-2.0; 6 nested licenses in rl/ and triton-kernel-generator/): audit nested subdirs and verify zero overlap with KernelBench/TritonBench tasks before enabling."
+
+  - id: makora-triton-gpu-latency
+    kind: hf_dataset
+    url: "https://huggingface.co/datasets/makora-ai/triton-gpu-latency"
+    commit_sha: "3b30911350fa433e1cb97ec2a41bd8908dd35d5d"
+    spdx_license: Apache-2.0
+    tier: tier2_community
+    corpus_role: production_kernels
+    training_stages: [sft_foundation, rlvr_task_pool]
+    dsls: [triton]
+    enabled: false
+    why_included: "Large-scale (~600k rows) PyTorch-to-Triton kernel pairs with measured GPU latencies."
+    notes: "PILOT (pinned @ 3b30911350, 2026-12-02, Apache-2.0): medium-high contamination risk; run strict decontamination against KernelBench/TritonBench before enabling."
+
+  - id: edwixx-triton-code-dataset
+    kind: hf_dataset
+    url: "https://huggingface.co/datasets/edwixx/triton-code-dataset"
+    commit_sha: "db676b9d40ccbd1ec29c075436a74136ed092892"
+    spdx_license: MIT
+    tier: tier2_community
+    corpus_role: production_kernels
+    training_stages: [sft_foundation]
+    dsls: [cuda, triton]
+    enabled: false
+    why_included: "SFT FIM and CUDA-to-Triton translation pairs."
+    notes: "PILOT (pinned @ db676b9d40, 2026-12-02, MIT): audit upstream BSD-3-Clause/MIT row headers in PROVENANCE.md and decontaminate vs TritonBench/KernelBench before enabling."
+
+  - id: bigcode-commitpackft
+    kind: hf_dataset
+    url: "https://huggingface.co/datasets/bigcode/commitpackft"
+    commit_sha: "fc56fe33c030c6daa414c2b112c932b8eed085e6"
+    spdx_license: MIT
+    tier: tier2_community
+    corpus_role: optimization_evolution_diffs
+    training_stages: [sft_reasoning_diffs]
+    dsls: [cuda, cpu_simd]
+    enabled: false
+    why_included: "Instruction-style git commit diffs when filtered strictly to CUDA/C++/C/Triton/MLIR perf commits."
+    notes: "PILOT (pinned @ fc56fe33c0, 2026-12-02, MIT): apply strict language + kernel-domain filtering before enabling."
+
+  - id: khronos-vulkan-docs
+    kind: open_docs_or_book
+    url: "https://github.com/KhronosGroup/Vulkan-Docs"
+    commit_sha: "d4e43a045c9aaaaee930bf6d0ca404a3ee389ba8"
+    spdx_license: CC-BY-4.0
+    tier: tier4_literature
+    corpus_role: legacy_gpu_and_cpu_simd
+    training_stages: [sft_reasoning_docs]
+    dsls: [vulkan]
+    enabled: false
+    why_included: "Official Vulkan compute shader, subgroup, and memory-model specification sources."
+    notes: "PILOT (pinned @ d4e43a045c, 2026-12-02, LICENSE.adoc:CC-BY-4.0 / COPYING.adoc:Apache-2.0): restrict extractor strictly to AsciiDoc (CC-BY-4.0) and XML registry (Apache-2.0), excluding LICENSES/LicenseRef-KhronosSpecCopyright.adoc rendered spec."
+
+  - id: axera-pulsar2-wheels
+    kind: hf_dataset
+    url: "https://huggingface.co/AXERA-TECH/Pulsar2/tree/main/9.0"
+    commit_sha: "48f15828d8ecd71f921f7881449ea8820de2ea72"
+    spdx_license: BSD-3-Clause
+    tier: tier2_community
+    corpus_role: compiler_dsl_lowering
+    training_stages: [sft_foundation]
+    dsls: [axdsl]
+    enabled: false
+    why_included: "Hugging Face model repo hosting pure-Python AX8860 NPU kernel and SGLang backend wheels (ax_kernels, sgl_kernel_axera, sglang_axera) under BSD-3-Clause."
+    notes: "PILOT (pinned @ 48f15828d8, 2026-12-02, BSD-3-Clause): HF model repo; keep disabled pending pure-Python .py wheel extractor scoped strictly to 9.0/ax_kernels-0.1.0-py3-none-any.whl, 9.0/sgl_kernel_axera-0.1.0-py3-none-any.whl, and 9.0/sglang_axera-0.5.18-py3-none-any.whl (exclude binary wheels and multi-GB .tar.gz archives)."
+
+  - id: intel-llvm-sycl
+    kind: github_repo
+    url: "https://github.com/intel/llvm"
+    commit_sha: "f6ba891684dc55cbcf664ca9bcdb9ced3d137f85"
+    spdx_license: Apache-2.0
+    tier: tier1_gold
+    corpus_role: compiler_dsl_lowering
+    training_stages: [sft_reasoning_docs, sft_foundation]
+    dsls: [sycl, xpu, mlir]
+    enabled: false
+    why_included: "Intel oneAPI DPC++ / SYCL & ESIMD compiler documentation and headers targeting Intel Arc Xe2/XPU GPUs."
+    notes: "PILOT (pinned @ f6ba891684 on branch sycl, 2026-12-02, Apache-2.0 WITH LLVM-exception): 201k-file LLVM fork; keep disabled pending strict include-glob scoping to sycl/doc/ and sycl/include/ (exclude sycl/test-e2e/ and third-party/)."
+
+  # ============================================================================
+  # 7. Quarantined Alerts (enabled: false — NEVER Re-Enable Without Resolution)
+  # ============================================================================
+  - id: gpumode-kernelbook
+    kind: hf_dataset
+    url: "https://huggingface.co/datasets/GPUMODE/KernelBook"
+    commit_sha: "b76504d85f7f14ef4b1fad81f136f638f2ce625b"
+    spdx_license: Researcher-Reciprocity-June9-OpenRAIL-D
+    tier: tier2_community
+    corpus_role: production_kernels
+    training_stages: [reference_only]
+    dsls: [triton]
+    enabled: false
+    why_included: "QUARANTINED (Phase 03 SPDX audit): governing HF license is June 9 Researcher Reciprocity License (Open RAIL-D), outside our 6-license allowlist."
+    notes: "DISABLED (pinned @ b76504d85f, 2026-12-02, card_license: other) — Do not scrape unless an accepted ADR amends spdx_allowlist. Logged in docs/research/corpus-source-catalog.md."
+
+  - id: flashinfer-trace
+    kind: hf_dataset
+    url: "https://huggingface.co/datasets/flashinfer-ai/flashinfer-trace"
+    commit_sha: "da915083d4c7c5e61aa3005e3d17ae488e0fc71c"
+    spdx_license: Apache-2.0
+    tier: tier2_community
+    corpus_role: serving_and_quantization
+    training_stages: [eval_decontamination_index_only]
+    dsls: [cuda, triton, cutlass]
+    enabled: false
+    why_included: "QUARANTINED FROM TRAINING (Phase 03 contamination audit): official workload dataset for FlashInfer-Bench evaluation suite."
+    notes: "DISABLED FOR TRAINING (pinned @ da915083d4, 2026-12-02, Apache-2.0) — Use exclusively as a read-only eval and Phase 05 decontamination index."
