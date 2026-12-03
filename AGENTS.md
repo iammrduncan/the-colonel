@@ -83,6 +83,7 @@ All project workflows live as progressive-disclosure skills under `.agents/skill
 | `colonel-data-curator` | Configuring scrapers, ingesting `call-for-data-app` drops, running dedup/decontamination, prepping HF datasets. | `configs/scraping/sources.yaml`, `configs/data_prep/pipeline.yaml`, `schemas/` |
 | `colonel-training-ops` | Sizing GPUs/base models, editing SFT/RLVR recipes, configuring sandbox verifiers, auditing reward hacking. | `configs/training/*.yaml`, `configs/sandbox/verifier.yaml`, `schemas/experiment_manifest.schema.json` |
 | `colonel-eval-harness` | Running or comparing baseline vs post-trained kernel/serving benchmarks and checking regression gates. | `configs/eval/suite.yaml`, `schemas/benchmark_result.schema.json`, `results/` |
+| `colonel-inference-hillclimb` | Hill-climbing live local LLM serving speed (`vLLM`, `SGLang`, `BARE`, `llama.cpp`, `MLX`) using roofline ceilings, interleaved A/B controls, and memory/needle gates. | `configs/eval/suite.yaml`, `src/the_colonel/benchmarks/ceiling.py` |
 | `colonel-release-paper` | Generating LaTeX tables, drafting `paper/main.tex`, auditing OSAID 1.0 compliance, and prepping HF Model/Dataset Cards. | `paper/`, `configs/publishing/huggingface.yaml` |
 
 ---

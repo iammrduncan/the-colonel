@@ -9,6 +9,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from the_colonel.benchmarks.ceiling import (
+    compute_ceiling_utilization,
+    compute_decode_ceiling,
+    compute_kv_stream_gb,
+    compute_prefill_ceiling,
+    load_roofline_spec,
+    render_roofline_markdown,
+)
 from the_colonel.benchmarks.compare import (
     compare_results,
     load_benchmark_result,
@@ -161,6 +169,36 @@ class TestBenchmarksAndPaper(unittest.TestCase):
             self.assertIn(r"\bottomrule", tex)
             self.assertIn(r"fast\_1", tex)
             self.assertIn("SYNTHETIC FIXTURE", tex)
+
+    def test_roofline_ceiling_calculator(self) -> None:
+        example_path = (
+            self.root
+            / ".agents"
+            / "skills"
+            / "colonel-inference-hillclimb"
+            / "examples"
+            / "ceiling-ornith-b390.json"
+        )
+        spec = load_roofline_spec(example_path)
+        # Worked example: Ornith-1.5-35B-A3B EXL3 4bpw on Arc B390 (~115 GB/s)
+        c1_no_spec = compute_decode_ceiling(spec, drafts=0, accept=1.0, context_len=4096, concurrency=1)
+        self.assertGreater(c1_no_spec, 65.0)
+        self.assertLess(c1_no_spec, 72.0)
+
+        c1_spec1 = compute_decode_ceiling(spec, drafts=1, accept=1.85, context_len=4096, concurrency=1)
+        self.assertGreater(c1_spec1, c1_no_spec)
+
+        prefill_256k = compute_prefill_ceiling(spec, context_len=262_144)
+        self.assertGreater(prefill_256k, 500.0)
+        self.assertLess(prefill_256k, 900.0)
+
+        self.assertAlmostEqual(compute_kv_stream_gb(spec, context_len=262_144), 2.68435456, places=4)
+        self.assertAlmostEqual(compute_ceiling_utilization(53.0, 97.0), 0.5464, places=4)
+
+        md = render_roofline_markdown(spec)
+        self.assertIn("Decode Ceiling", md)
+        self.assertIn("Prefill Ceiling", md)
+        self.assertIn("2.68 GB", md)
 
 
 if __name__ == "__main__":

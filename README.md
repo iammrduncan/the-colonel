@@ -15,7 +15,7 @@ The Colonel is a fully open-source (**OSAID 1.0 / Apache-2.0**) research and eng
 
 ## 11-Phase Roadmap & Current Progress
 
-> **Current Stage:** Phases **01–02 Completed** · **Phase 03 In Progress** (Wave 1–4 Corpus Catalog `v0.7` complete with **699 SPDX-verified enabled sources**; Phase 04 scraping engine & KeiroLabs client built and tested). Run `PYTHONPATH=src python3 -m the_colonel status` for live checklist counts from `docs/phases/*.md`.
+> **Current Stage:** Phases **01–02 Completed** · **Phase 03 In Progress** (Wave 1–4 + `v0.7.2` Corpus Catalog complete with **704 SPDX-verified enabled sources**; Phase 04 scraping engine & KeiroLabs client built and tested). Run `PYTHONPATH=src python3 -m the_colonel status` for live checklist counts from `docs/phases/*.md`.
 
 Start with the master planning documents:
 
@@ -23,13 +23,13 @@ Start with the master planning documents:
 - [High-Level Master Plan](docs/high-level-plan.md)
 - [Interactive Rubber-Ducking Workbook](docs/rubber-ducking.md)
 - [Technical Architecture](docs/architecture.md)
-- [Corpus Source Discovery Catalog (`v0.7`)](docs/research/corpus-source-catalog.md)
+- [Corpus Source Discovery Catalog (`v0.7.2`)](docs/research/corpus-source-catalog.md)
 
 | # | Phase | Status | Checklist | Highlights / Next Milestone | Spec |
 |---:|---|---|:---:|---|---|
 | 01 | High-Level Plan & Architecture Rubber-Ducking | ✅ `completed` | `8/8` | `D1`–`D7` locked in [`ADR-0001`](docs/decisions/ADR-0001-open-source-and-provenance-policy.md)–[`ADR-0009`](docs/decisions/ADR-0009-benchmark-and-eval-suite.md) (`D8` deferred to Phase 09/10) | [`01-high-level-plan.md`](docs/phases/01-high-level-plan.md) |
-| 02 | Repository Scaffold & Local Control Plane | ✅ `completed` | `8/8` | Zero-dep core CLI, 4 JSON Schemas, 8 YAML configs, 7 skills, tests & paper skeleton | [`02-repo-scaffold.md`](docs/phases/02-repo-scaffold.md) |
-| 03 | Implementation Research & Stack Selection | 🚧 `in_progress` | `1/8` | Corpus catalog `v0.7` done (699 enabled, 100% SPDX allowlisted); Thermite/holdout specs, bib & GPU/Inkling spikes next | [`03-implementation-research.md`](docs/phases/03-implementation-research.md) |
+| 02 | Repository Scaffold & Local Control Plane | ✅ `completed` | `8/8` | Zero-dep core CLI, 4 JSON Schemas, 8 YAML configs, 8 skills, tests & paper skeleton | [`02-repo-scaffold.md`](docs/phases/02-repo-scaffold.md) |
+| 03 | Implementation Research & Stack Selection | 🚧 `in_progress` | `1/8` | Corpus catalog `v0.7.2` done (704 enabled, 100% SPDX allowlisted); Thermite/holdout specs, bib & GPU/Inkling spikes next | [`03-implementation-research.md`](docs/phases/03-implementation-research.md) |
 | 04 | Data Scraping & `call-for-data-app` Ingestion | 🗓️ `planned` | `0/6` | Resumable git evolution miner & KeiroLabs (`/api/v2/extract`) engine built; live capture & `call-for-data-app` schema freeze next | [`04-data-scraping.md`](docs/phases/04-data-scraping.md) |
 | 05 | Data Prep, Synthetic Traces & HF Datasets | 🗓️ `planned` | `0/7` | AST/dedup, 7-suite decontamination, multi-step hillclimbing SFT traces & public ZSTD Parquet | [`05-data-prep.md`](docs/phases/05-data-prep.md) |
 | 06 | Post-Training Pipeline & Disaggregated Sandbox | 🗓️ `planned` | `0/8` | Unsloth/TRL SFT + `AsyncGRPOTrainer`, Thermite v1 RLVR plugin & red-teamed anti-cheat judge | [`06-post-training-pipeline.md`](docs/phases/06-post-training-pipeline.md) |
@@ -41,7 +41,7 @@ Start with the master planning documents:
 
 ## Interactive Agent Skills
 
-The repository ships 7 interactive agent skills under [`.agents/skills/`](.agents/skills/) (shared with Claude Code via `.claude/skills`):
+The repository ships 8 interactive agent skills under [`.agents/skills/`](.agents/skills/) (shared with Claude Code via `.claude/skills`):
 
 | Skill | Role | Guide |
 |---|---|---|
@@ -51,6 +51,7 @@ The repository ships 7 interactive agent skills under [`.agents/skills/`](.agent
 | `colonel-data-curator` | Scraping, `call-for-data-app` ingest, dedup, decontamination & HF datasets | [`.agents/skills/colonel-data-curator/SKILL.md`](.agents/skills/colonel-data-curator/SKILL.md) |
 | `colonel-training-ops` | GPU sizing, SFT/RLVR recipes, sandboxed verifier & anti-hacking audits | [`.agents/skills/colonel-training-ops/SKILL.md`](.agents/skills/colonel-training-ops/SKILL.md) |
 | `colonel-eval-harness` | Constant-harness kernel/serving benchmarking & coding regression gates | [`.agents/skills/colonel-eval-harness/SKILL.md`](.agents/skills/colonel-eval-harness/SKILL.md) |
+| `colonel-inference-hillclimb` | Roofline-first local LLM server hill-climbing (`vLLM`, `SGLang`, `BARE`, `llama.cpp`, `MLX`) with interleaved A/B controls | [`.agents/skills/colonel-inference-hillclimb/SKILL.md`](.agents/skills/colonel-inference-hillclimb/SKILL.md) |
 | `colonel-release-paper` | arXiv LaTeX table export, OSAID 1.0 audit & HF Model/Dataset Cards | [`.agents/skills/colonel-release-paper/SKILL.md`](.agents/skills/colonel-release-paper/SKILL.md) |
 
 ## Quickstart (Zero-Install Core)
@@ -104,7 +105,7 @@ colonel status
 
 ```text
 the-colonel/
-├── .agents/skills/        # 7 interactive Antigravity / agentskills.io workflows
+├── .agents/skills/        # 8 interactive Antigravity / agentskills.io workflows
 ├── configs/               # Declarative YAML configs (project, scraping, prep, train, sandbox, eval, publishing)
 ├── schemas/               # Draft 2020-12 JSON Schemas (call-for-data, provenance, benchmarks, manifests)
 ├── src/the_colonel/       # Lean Python package + CLI (scraping, data_prep, sandbox, training, benchmarks, eval, publishing)

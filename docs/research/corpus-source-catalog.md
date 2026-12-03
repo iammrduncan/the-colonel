@@ -2,28 +2,28 @@
 
 Master human-reviewable catalog of candidate scraping sources for **The Colonel** (`ADR-0001`, `ADR-0005`, `ADR-0006`). Every entry is categorized by **medium (`source_type`)**, **corpus contribution (`corpus_role`)**, **rationale (`why_included`)**, **hardware/DSL surface**, **training stage**, **verified SPDX license**, **pinned commit/revision SHA**, and **benchmark contamination risk** prior to Phase 04 scraping.
 
-- **Synced Registry:** [`configs/scraping/sources.yaml`](../../configs/scraping/sources.yaml) (`v0.7` — **841 total registered sources**)
+- **Synced Registry:** [`configs/scraping/sources.yaml`](../../configs/scraping/sources.yaml) (`v0.7.2` — **846 total registered sources**)
 - **Hardware Tiers:** [`configs/project.yaml`](../../configs/project.yaml) (NVIDIA Hopper/Blackwell/DGX Spark `sm_121`/Blackwell Workstation `sm_120`/V100 `sm_70`/P100 `sm_60`, AMD CDNA & Consumer RDNA3/4, Intel Arc Pro B70 `xe2_xpu`, Apple Silicon M1–M5/Metal 4/ANE/AMX, Axera AX8860 / Maixstation NPU `ax8860_axdsl`, CPU SIMD)
 - **Provenance Contract:** [`schemas/provenance_record.schema.json`](../../schemas/provenance_record.schema.json) (`github_repo`, `hf_dataset`, `call_for_data`, `arxiv_paper`, `open_access_paper`, `technical_article`, `open_docs_or_book`, `isa_or_hw_spec`, `course_or_puzzle`, `synthetic_verified`)
 - **SPDX Allowlist (`configs/project.yaml`):** `Apache-2.0`, `MIT`, `BSD-2-Clause`, `BSD-3-Clause`, `CC-BY-4.0`, `NCSA`
-- **Last Audited:** `2026-12-02` (**Waves 1–4 Complete & Independently Verified** — 100% live `git ls-remote`, treeless `git ls-tree` `third_party/` & eval-suite contamination scans, verbatim raw `LICENSE` / `README.md` inspection, live wheel unzip & `METADATA` checks, live `arxiv.org` / Crossref / ACL Anthology / HF Hub API verification, and independent `@gap-verifier` full-coverage audit)
+- **Last Audited:** `2026-12-03` (**Waves 1–4 + v0.7.2 Additions Complete & Independently Verified** — 100% live `git ls-remote`, treeless `git ls-tree` `third_party/` & eval-suite contamination scans, verbatim raw `LICENSE` / `README.md` inspection, live wheel unzip & `METADATA` checks, live `arxiv.org` / Crossref / ACL Anthology / HF Hub API verification, and independent `@gap-verifier` full-coverage audit)
 
 ---
 
 ## Summary Snapshot
 
-| Bucket | Count | Status in `configs/scraping/sources.yaml` (`v0.7`) |
+| Bucket | Count | Status in `configs/scraping/sources.yaml` (`v0.7.2`) |
 | :--- | :---: | :--- |
-| **Approved & Enabled (`adopt`)** | **699** | `enabled: true` (355 `github_repo`, 151 `arxiv_paper`, 54 `open_access_paper`, 36 `open_docs_or_book`, 35 `technical_article`, 33 `course_or_puzzle`, 24 `hf_dataset`, 10 `isa_or_hw_spec`, 1 `call_for_data`) — SPDX mix: 230 `CC-BY-4.0`, 202 `MIT`, 201 `Apache-2.0`, 58 `BSD-3-Clause`, 8 `BSD-2-Clause` |
+| **Approved & Enabled (`adopt`)** | **704** | `enabled: true` (360 `github_repo`, 151 `arxiv_paper`, 54 `open_access_paper`, 36 `open_docs_or_book`, 35 `technical_article`, 33 `course_or_puzzle`, 24 `hf_dataset`, 10 `isa_or_hw_spec`, 1 `call_for_data`) — SPDX mix: 230 `CC-BY-4.0`, 206 `MIT`, 202 `Apache-2.0`, 58 `BSD-3-Clause`, 8 `BSD-2-Clause` |
 | **Pilot Queue (`pilot`)** | **136** | `enabled: false` (18 OpenReview authenticated SDK queue + 118 subdir/glob/wheel/ADR-0006/decontamination audits; 81 `github_repo`, 19 `open_access_paper`, 15 `hf_dataset`, 7 `open_docs_or_book`, 6 `technical_article`, 4 `course_or_puzzle`, 3 `isa_or_hw_spec`, 1 `arxiv_paper`; includes rescoped `Apache-2.0` `axera-pulsar2-wheels` strictly for `sglang_axera-0.5.18-py3-none-any.whl`) |
 | **Quarantined Alerts** | **6** | `enabled: false` (`gpumode-kernelbook`, `flashinfer-trace`, `makora-triton-gpu-latency`, `hf-hpc-gpt`, `hf-gpumode-triton-permissive`, `edwixx-triton-code-dataset` — plus wheel-level quarantine of `9.0/ax_kernels-0.1.0-py3-none-any.whl` & `9.0/sgl_kernel_axera-0.1.0-py3-none-any.whl` inside `axera-pulsar2-wheels`) |
 | **Rejected / Reference-Only Ledger** | **403** | Never scraped (`182` Waves 1–3 + `218` net unique Wave 4 rejects [`224` raw minus `6` cross-scout/re-check deduplications] + `3` newly quarantined Wave 1–3 pilot HF datasets; logged permanently in Section 4) |
 
-### Coverage by Source Medium (`enabled: true` — 699 Sources)
+### Coverage by Source Medium (`enabled: true` — 704 Sources)
 
-| `source_type` (`kind`) | v0.6 Enabled | Wave 4 Delta (`+276` adopt + `6` promoted) | v0.7 Enabled | v0.7 Pilot |
+| `source_type` (`kind`) | v0.6 Enabled | Delta (`+281` adopt + `6` promoted) | v0.7.2 Enabled | v0.7.2 Pilot |
 | :--- | :---: | :---: | :---: | :---: |
-| `github_repo` | 206 | +149 | **355** | 81 |
+| `github_repo` | 206 | +154 | **360** | 81 |
 | `arxiv_paper` | 109 | +42 | **151** | 1 |
 | `open_access_paper` | 23 | +31 | **54** | 19 |
 | `open_docs_or_book` | 25 | +11 | **36** | 7 |
@@ -32,31 +32,31 @@ Master human-reviewable catalog of candidate scraping sources for **The Colonel*
 | `hf_dataset` | 7 | +17 | **24** | 15 |
 | `isa_or_hw_spec` | 5 | +5 | **10** | 3 |
 | `call_for_data` | 1 | 0 | **1** | 0 |
-| **Total** | **417** | **+282** | **699** | **136** |
+| **Total** | **417** | **+287** | **704** | **136** |
 
-### Coverage by Verified SPDX License (`enabled: true` — 699 Sources)
+### Coverage by Verified SPDX License (`enabled: true` — 704 Sources)
 
-| Verified SPDX | v0.6 Enabled | Wave 4 Delta | v0.7 Enabled | Share |
+| Verified SPDX | v0.6 Enabled | Delta | v0.7.2 Enabled | Share |
 | :--- | :---: | :---: | :---: | :---: |
-| `CC-BY-4.0` | 148 | +82 | **230** | 32.9% |
-| `MIT` | 88 | +114 | **202** | 28.9% |
-| `Apache-2.0` | 144 | +57 | **201** | 28.8% |
-| `BSD-3-Clause` | 32 | +26 | **58** | 8.3% |
+| `CC-BY-4.0` | 148 | +82 | **230** | 32.7% |
+| `MIT` | 88 | +118 | **206** | 29.3% |
+| `Apache-2.0` | 144 | +58 | **202** | 28.7% |
+| `BSD-3-Clause` | 32 | +26 | **58** | 8.2% |
 | `BSD-2-Clause` | 5 | +3 | **8** | 1.1% |
 | `NCSA` | 0 | +0 | **0** | 0.0% |
-| **Total (100% Allowlisted)** | **417** | **+282** | **699** | **100.0%** |
+| **Total (100% Allowlisted)** | **417** | **+287** | **704** | **100.0%** |
 
-### Coverage by Corpus Contribution Role (`enabled: true` — 699 Sources)
+### Coverage by Corpus Contribution Role (`enabled: true` — 704 Sources)
 
-| `corpus_role` | v0.6 | Wave 4 Delta | v0.7 Active | What It Teaches The Colonel |
+| `corpus_role` | v0.6 | Delta | v0.7.2 Active | What It Teaches The Colonel |
 | :--- | :---: | :---: | :---: | :--- |
-| `serving_and_quantization` | 116 | +80 | **196** | LLM/VLM inference engines (`vLLM`, `SGLang`, `FlashInfer`, `ninfer`, `veloGB10`, `gr8`, `ignis`, `hipfire`, `baseRT`, `vllm-mlx`, `llm-scaler`, `ExLlamaV3`, `CTranslate2`, `axdiffusion.cpp`), DGX Spark / Apple Silicon / RDNA4 / Intel Xe2 serving, speculative decoding, and NVFP4/MXFP4/FP8/INT4 quantization |
-| `production_kernels` | 96 | +53 | **149** | Canonical CUDA, PTX (`sm121-kernels`), Triton, CUTLASS/CuTe, ThunderKittens, Intel `SYCL*TLA` & `SyclKittens`, AMD ROCm/HIP/CK/AITER/AOTriton/`rocm-libraries`, Apple Metal 4/MLX/RIGEL/MFA, and Volta/Turing kernels |
+| `serving_and_quantization` | 116 | +82 | **198** | LLM/VLM inference engines (`vLLM`, `SGLang`, `FlashInfer`, `ninfer`, `veloGB10`, `gr8`, `ignis`, `bare-engine`, `inference-optimisation-skill`, `hipfire`, `baseRT`, `vllm-mlx`, `llm-scaler`, `ExLlamaV3`, `CTranslate2`, `axdiffusion.cpp`), DGX Spark / Apple Silicon / RDNA4 / Intel Xe2 serving, speculative decoding, and NVFP4/MXFP4/FP8/INT4 quantization |
+| `production_kernels` | 96 | +54 | **150** | Canonical CUDA, PTX (`sm121-kernels`), Triton, CUTLASS/CuTe, ThunderKittens, Intel `SYCL*TLA`, `SyclKittens` & `trellis-serve`, AMD ROCm/HIP/CK/AITER/AOTriton/`rocm-libraries`, Apple Metal 4/MLX/RIGEL/MFA, and Volta/Turing kernels |
 | `compiler_dsl_lowering` | 81 | +38 | **119** | Triton, Intel XPU Triton, `intel/llvm` SYCL/ESIMD (promoted), `KhronosGroup/SYCL-Docs` (promoted), PyTorch Inductor, TileLang, Helion, XLA, `vc-intrinsics`, `triton-msl`, `MetalHLO`, `mil-hwx-compiler`, `CuAssembler`/`maxas`/`turingas`, `ZLUDA`, `AMDMIGraphX`, and Axera `AXERA_QUANT_SPEC`/AXCL docs |
 | `hw_architecture_theory` | 53 | +49 | **102** | Verified `CC-BY-4.0` microarchitecture/systems/UMA/ISA papers across Blackwell/GB10, Apple M1–M5/ANE/AMX, AMD RDNA3/4, Intel Xe2, and Pascal/Volta/SASS, plus `metalworking` textbook, `AMD_GPU_MR_ISA_XML`, *Data Parallel C++* 2e, `dougallj/applegpu`, `corsix/amx`, `accel-sim`, and `gpgpu-sim` |
 | `legacy_gpu_and_cpu_simd` | 54 | +12 | **66** | Legacy Pascal `sm_60` (`tensorless`, `Scream-P100`, `inkwell`, `flash-attention-legacy`), Volta `sm_70` (`v100-skinny`, `zhinianqin/flash-attention-v100`, `FasterTransformer`), `llama.cpp`/`ik_llama.cpp`/`ggml`, Axera NPU C++ samples (`ax-samples` promoted, `axcl-samples`), Vulkan/OpenCL, and x86/ARM/RISC-V CPU SIMD |
-| `debugging_and_agent_traces` | 8 | +32 | **40** | **5.0x Wave 4 expansion:** Real `ncu`/`nsys`/Kineto/Perfetto/PTI/Metal profiler traces (`Kernix-NCU-dataset` 490K execs, `rich7421` B200/H100/L40S studies, `cupy-int8-matmul`, `HolisticTraceAnalysis`, `tritonparse`, `intel/pti-gpu`, `metal-perf`, `metal-profiler`, `TraceSmith`, `kineto`, `kernelguard`), promoted `AMD-AGI/GEAK` & `AMD-AGI/Apex`, and `call-for-data-app` |
-| `optimization_evolution_diffs` | 9 | +18 | **27** (+ git history across 355 repos) | **3.0x Wave 4 expansion (+ git history across 355 enabled repos):** `guychuk/kernel-opt-rl` (1,517 vLLM/SGLang/FlashInfer commit diffs + 19K autotune configs), RDNA3 HIP SGEMM, MI300X/MI355 Gluon IR tutorials, OpenCL/CUDA/Vulkan/Triton/Metal/AVX-512 progressive optimization ladders, and DGX Spark / NCCL optimization diffs |
+| `debugging_and_agent_traces` | 8 | +33 | **41** | **5.1x expansion:** Real `ncu`/`nsys`/Kineto/Perfetto/PTI/Metal profiler traces (`Kernix-NCU-dataset` 490K execs, `rich7421` B200/H100/L40S studies, `sybil-local-ai-registry` 6-gate hill-climb evidence, `cupy-int8-matmul`, `HolisticTraceAnalysis`, `tritonparse`, `intel/pti-gpu`, `metal-perf`, `metal-profiler`, `TraceSmith`, `kineto`, `kernelguard`), promoted `AMD-AGI/GEAK` & `AMD-AGI/Apex`, and `call-for-data-app` |
+| `optimization_evolution_diffs` | 9 | +19 | **28** (+ git history across 360 repos) | **3.1x expansion (+ git history across 360 enabled repos):** `guychuk/kernel-opt-rl` (1,517 vLLM/SGLang/FlashInfer commit diffs + 19K autotune configs), `sybil-qwen-serve-b70-offload` progressive Arc Pro B70 ESIMD/SYCL kernel patches (`a8->a9->a9b`), RDNA3 HIP SGEMM, MI300X/MI355 Gluon IR tutorials, OpenCL/CUDA/Vulkan/Triton/Metal/AVX-512 progressive optimization ladders, and DGX Spark / NCCL optimization diffs |
 
 ### Wave 4 Hardware & Role Gap-Fill Impact
 
@@ -106,7 +106,7 @@ During Waves 1–4 live audits, **six** Hugging Face dataset sources were **quar
 
 ---
 
-## 2. Approved Scrape Catalog (`enabled: true` — 699 Sources)
+## 2. Approved Scrape Catalog (`enabled: true` — 704 Sources)
 
 ### 2.1 NVIDIA Modern, DGX Spark, Multi-Backend Engines, Compiler DSLs & Quantization — Wave 1+2 (`github_repo`, 26)
 
@@ -576,7 +576,7 @@ During Waves 1–4 live audits, **six** Hugging Face dataset sources were **quar
 | `amd-geak` | `AMD-AGI/GEAK` `@ c87f9f9432` | `github_repo` | `Apache-2.0` | `debugging_and_agent_traces` | AMD-AGI autonomous GPU kernel generation/optimization agent framework and ROCm performance knowledge base. *(excl. `**/*.pt`)* | `hip`, `rocm`, `triton` | sft_reasoning_docs, rlvr_task_pool |
 | `amd-apex` | `AMD-AGI/Apex` `@ ecfad4d748` | `github_repo` | `MIT` | `debugging_and_agent_traces` | AMD-AGI GPU kernel optimization RL pipeline, graders, and profiling harness. *(excl. `prompts/claude_code_gptoss20b_full_pipeline.txt`)* | `hip`, `rocm`, `triton` | rlvr_task_pool |
 
-### 2.10 Wave 4 Gap-Fill — NVIDIA DGX Spark (`sm_121` / GB10) & Blackwell Workstation (`sm_120`) (49)
+### 2.10 Wave 4 Gap-Fill — NVIDIA DGX Spark (`sm_121` / GB10) & Blackwell Workstation (`sm_120`) (50)
 
 | ID | Source & Pinned SHA | Kind | Verified SPDX | `corpus_role` | Why Included & Scope | Hardware / DSL | Stage |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -585,6 +585,7 @@ During Waves 1–4 live audits, **six** Hugging Face dataset sources were **quar
 | `velogb10` | `sf-stav/veloGB10` `@ fad9cb8c4e` | `github_repo` | `Apache-2.0` | `serving_and_quantization` | From-scratch Rust + CUDA + PTX inference engine for 1-8 NVIDIA GB10 / DGX Spark nodes (145 .cuh, 46 .ptx, 27 .cu, 936 .rs, 35 .md) implementing NVFP4/MXFP4 kernels and Velo-Fabric RoCE tensor paralle… *(excl. `assets/**, **/*.bin, **/*.npz…`)* | `cuda`, `ptx` | sft_foundation, rlvr_task_pool |
 | `kindling-gr8` | `kindlingai/gr8` `@ f23ab483e6` | `github_repo` | `MIT` | `serving_and_quantization` | From-scratch CUDA + C++ + Rust LLM inference engine engineered for NVIDIA DGX Spark (115 .cu, 196 .cuh, 217 .h, 175 .cpp, 172 .rs, 62 .md) with native SM121 kernels and multi-Spark NCCL serving. *(excl. `**/*.bin, **/*.safetensors, **/*.png…`)* | `cuda`, `ptx` | sft_foundation, rlvr_task_pool |
 | `gpillon-ignis` | `gpillon/ignis` `@ 88cf67169b` | `github_repo` | `Apache-2.0` | `serving_and_quantization` | RTX 5090 (sm_120) and DGX Spark (sm_121) Rust+CUDA inference server with block-scaled NVFP4 TMA kernels (mma.sync...kind::mxf4nvf4.block_scale), DFlash2 speculative decoding, and 271 .cu / 114 .cuh /… *(excl. `kernel/vendor/**, vendor/**, crates/vendor/**…`)* | `cuda`, `ptx` | sft_foundation, sft_reasoning_diffs |
+| `thefullctx-bare-engine` | `thefullctx/bare-engine` `@ 572c8f3153` | `github_repo` | `Apache-2.0` | `serving_and_quantization` | Zero-dependency ARM64 Rust + native Blackwell sm_121a CUDA inference engine for DGX Spark GB10 (8 .cu files totaling 10,954 LOC incl. inkling2.cu, prefill_mma.cu, dflash2.cu, dspark.cu, fp8_dense.cu, qwen.cu, vision.cu) implementing NVFP4/MXFP8 Tensor-Core MMA, Split-K FlashDecoding v2, grouped MoE, CUDA-graphed DFlash2/DSpark speculative decoding, 262K paged KV pool & O_DIRECT NVMe SSD prefix caching. *(excl. `assets/**, Cargo.lock, THIRD_PARTY_NOTICES.md…`)* | `cuda`, `ptx` | sft_foundation, rlvr_task_pool |
 | `mit-han-fouroversix` | `mit-han-lab/fouroversix` `@ dadfad6901` | `github_repo` | `MIT` | `production_kernels` | Official MIT HAN Lab Blackwell NVFP4 adaptive block-scaling CUDA/CUTLASS kernel library (19 .cu, 8 .h, 109 .py) implementing Four Over Six (4/6) quantization and GEMM kernels (companion to CC-BY-4.0… *(excl. `third_party/**, **/*.png`)* | `cuda`, `cutlass`, `cute` | sft_foundation, rlvr_task_pool |
 | `secyoure-nvfp4bench` | `secYOUre/nvfp4bench` `@ df8e8f469b` | `github_repo` | `BSD-3-Clause` | `production_kernels` | Standalone CUDA/CUTLASS microbenchmark suite (20 .cu, 7 .h, 3 .md) measuring peak dense (~500 TFLOPS) and sparse (1 PFLOP) NVFP4 Tensor Core throughput on DGX Spark (GB10, sm_121a, CUDA 13). | `cuda`, `cutlass`, `ptx` | sft_foundation, rlvr_task_pool |
 | `ud-crpl-b200-microbenchmark` | `UD-CRPL/IPDPS_26_B200_Microbenchmark` `@ 91411b53ae` | `github_repo` | `MIT` | `hw_architecture_theory` | Official MIT IEEE IPDPS 2026 Blackwell microbenchmark suite (65 .cu, 33 .py, 26 .sh, 2 .sass) profiling 5th-gen Tensor Cores, FP4/FP6 MMA, TMEM, and Decompression Engine — directly contrasting datace… *(excl. `**/*.pdf, **/*.pyc, **/*.nsys-rep…`)* | `cuda`, `ptx` | sft_foundation, sft_reasoning_docs |
@@ -876,6 +877,15 @@ During Waves 1–4 live audits, **six** Hugging Face dataset sources were **quar
 | `gpumode-kernelguard` | `gpu-mode/kernelguard` `@ 6797d26ddb` | `github_repo` | `MIT` | `debugging_and_agent_traces` | GPU MODE's rule-based static/runtime kernel hack detector and diagnostic classifier (kernelguard.py) identifying reward-hacking, caching cheats, and verification violations in GPU kernels. | `cuda`, `triton`, `hip` | sft_reasoning_docs |
 | `pytorch-kineto` | `pytorch/kineto` `@ ae1f4eb2db` | `github_repo` | `BSD-3-Clause` | `debugging_and_agent_traces` | Core PyTorch CPU+GPU timeline tracing and hardware performance counter library (libkineto) implementing CUPTI (NVIDIA), ROCTRACER (AMD), and XPUPTI (Intel) trace capture. *(excl. `libkineto/third_party/**, .claude/**, **/*.png`)* | `cuda`, `rocm`, `xpu`, `cpu_simd` | sft_foundation, sft_reasoning_docs |
 | `hpmll-burstgpt` | `HPMLL/BurstGPT` `@ d895a53bb7` | `github_repo` | `CC-BY-4.0` | `debugging_and_agent_traces` | Real-world Azure LLM serving arrival/token-length workload trace toolkit (KDD '25) with vLLM trace profiling scripts (example/profile_vllm_trace.sh) and bursty-load simulation benchmarks. *(excl. `img/**, data/*.csv, **/*.png`)* | `vllm`, `cuda` | sft_reasoning_docs |
+
+### 2.15 Post-Wave-4 Curated Additions — Sybil Solutions Hill-Climbing & XPU/CUDA Serving Suite (4)
+
+| ID | Source & Pinned SHA | Kind | Verified SPDX | `corpus_role` | Why Included & Scope | Hardware / DSL | Stage |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `sybil-inference-optimisation-skill` | `sybil-solutions/inference-optimisation-skill` `@ fda968e7fc` | `github_repo` | `MIT` | `serving_and_quantization` | Empirical 6-step inference hill-climbing playbook & stdlib harness (`ceilings.md`, `methodology.md`, `levers.md`, `gotchas.md`, `publishing.md`, `ceiling.py`, `bench.py`, `mem.sh`, `queue.sh`); also serves as a high-weight Phase 05 multi-step SFT curriculum template. *(excl. `.gitignore`)* | `vllm`, `sglang`, `llama_cpp`, `cuda`, `xpu`, `hip`, `metal` | sft_reasoning_docs, sft_foundation |
+| `sybil-trellis-serve` | `sybil-solutions/trellis-serve` `@ a1f72be2ff` | `github_repo` | `MIT` | `production_kernels` | Bit-exact EXL3 trellis quantization kernels & vLLM/SGLang backends for Intel Arc Pro B70/XPU and NVIDIA CUDA (183 files incl. `xpu/docs/PROGRESS.md`, `xpu/docs/SGLANG.md`, `docs/lossless-check.md` 4-level kernel check). *(excl. `cuda/csrc/third_party/**, **/*.svg, **/*.png`)* | `sycl`, `xpu`, `cuda`, `vllm`, `sglang` | sft_foundation, sft_reasoning_diffs, rlvr_task_pool |
+| `sybil-local-ai-registry` | `sybil-solutions/local-ai-registry` `@ f57651e9ad` | `github_repo` | `MIT` | `debugging_and_agent_traces` | Six-gate verified inference recipes, GPU/engine profiles, lab harness, and raw multi-step hill-climb evidence (`ornith-b390-exl3`, RTX 3090, 4× H200 NVL). *(incl. `registry/**, lab/**, docs/**, data/sources/**, README.md`)* *(excl. `site/**, app/**, data/registry/**, data/reported/**…`)* | `vllm`, `sglang`, `llama_cpp`, `cuda`, `xpu`, `hip`, `metal` | sft_reasoning_docs, sft_reasoning_diffs |
+| `sybil-qwen-serve-b70-offload` | `sybil-solutions/qwen-serve` `@ 730d8101d0` | `github_repo` | `MIT` | `optimization_evolution_diffs` | Progressive Intel Arc Pro B70 (Xe2/XPU) ESIMD/SYCL MoE & FlashAttention kernel iterations (`a8->a9->a9b`, patches, `STATUS_N111.md`, `docs/results.md`) strictly scoped to MIT-licensed `qwen3.8-flash-next/b70-offload/**` (unlicensed root siblings `qwen3.8/**`, `qwen3.6/**` permanently excluded). | `sycl`, `xpu`, `vllm` | sft_foundation, sft_reasoning_diffs |
 
 ---
 

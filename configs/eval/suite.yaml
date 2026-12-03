@@ -1,5 +1,5 @@
 # Constant-harness benchmarking and regression evaluation configuration (ADR-0009).
-version: "0.3"
+version: "0.4"
 constant_harness_invariant: true
 
 eval_protocol:
@@ -49,6 +49,33 @@ serving_suites:
     enabled: true
     tool: "llama-bench"
     metrics: [ttft_ms_p50, tpot_ms_p50, throughput_tok_s]
+
+  - id: serving_bare
+    enabled: true
+    tool: "bare bench"
+    metrics: [ttft_ms_p50, tpot_ms_p50, throughput_tok_s]
+
+# Anti-noise, roofline-ceiling, and full-context stability protocol for serving benchmarks
+# (adapted from MIT sybil-solutions/inference-optimisation-skill methodology).
+serving_hillclimb_protocol:
+  compute_roofline_ceiling_first: true
+  interleaved_ab_controls: true
+  min_decode_reps: 6
+  aggregation_statistic: median
+  max_side_metric_regression_pct: 3.0
+  count_tokens_from_usage_stats: true
+  forbid_sse_chunk_token_counting: true
+  cold_prefill_unique_prefix: true
+  require_serialized_gpu_lock: true
+  unified_memory_residency_watchdog: true
+  drain_before_server_stop: true
+  shingle_loop_detector: true
+  long_context_needle_depths: [0.5, 0.85, 1.0]
+  lossless_verification_levels:
+    - weights_bit_identical
+    - layer_vs_fp64
+    - graph_vs_eager
+    - model_kl_equivalence
 
 regression_guardrails:
   - id: livecodebench

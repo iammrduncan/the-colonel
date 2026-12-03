@@ -4,7 +4,7 @@
 # Wave 1–4 entries live-verified (HEAD SHA, verbatim raw LICENSE, third_party/ & contamination scan) on 2026-12-02.
 # Human-reviewable discovery catalog & rejected/reference-only ledger:
 #   docs/research/corpus-source-catalog.md
-version: "0.7"
+version: "0.7.2"
 git_history_mining:
   enabled: true
   extract_commit_diffs: true
@@ -5685,6 +5685,20 @@ sources:
     why_included: "RTX 5090 (sm_120) and DGX Spark (sm_121) Rust+CUDA inference server with block-scaled NVFP4 TMA kernels (mma.sync...kind::mxf4nvf4.block_scale), DFlash2 speculative decoding, and 271 .cu / 114 .cuh / 442 .md architecture & ADR docs."
     notes: "Pinned @ 88cf67169b (2026-12-02, Apache-2.0). Live git ls-remote + treeless ls-tree on 2026-12-02: HEAD=88cf67169b, files=3418, root_licenses={'LICENSE': 'Apache-2.0', 'NOTICE': 'Apache-2.0'}, nested_licenses=12, third_party_dirs=['crates/vendor', 'kernel/vendor', 'vendor']. Verbatim Apache-2.0 root LICENSE + NOTICE; kernel/vendor/** (Apache-2.0 ninfer mirror) excluded to prevent duplicating neroued-ninfer; silero-vad-16k.safetensors and audio/image fixtures excluded. Exclude: kernel/vendor/**, vendor/**, crates/vendor/**, web/**, crates/server/assets/**, **/*.bin, **/*.safetensors, **/*.png, **/*.jpg, **/*.webp, **/*.gif, **/*.wav."
 
+  - id: thefullctx-bare-engine
+    kind: github_repo
+    url: "https://github.com/thefullctx/bare-engine"
+    commit_sha: "572c8f31536670e1085ae9aa165cfc7c962371b6"
+    spdx_license: Apache-2.0
+    tier: tier2_community
+    corpus_role: serving_and_quantization
+    training_stages: [sft_foundation, rlvr_task_pool]
+    dsls: [cuda, ptx]
+    enabled: true
+    exclude_globs: ["assets/**", "Cargo.lock", "THIRD_PARTY_NOTICES.md", "**/*.png", "**/*.svg", "**/*.ico"]
+    why_included: "Zero-dependency ARM64 Rust + native Blackwell sm_121a CUDA inference engine for NVIDIA GB10 / DGX Spark (8 .cu files totaling 10,954 LOC including inkling2.cu, prefill_mma.cu, dflash2.cu, dspark.cu, fp8_dense.cu, qwen.cu, vision.cu) implementing block-scaled NVFP4/MXFP8 Tensor-Core MMA, double-buffered cp.async Split-K FlashDecoding v2, streaming __ldcs grouped MoE, CUDA-graphed DFlash2/DSpark speculative decoding, 262K paged KV pool, and zero-copy O_DIRECT NVMe SSD prefix caching."
+    notes: "Pinned @ 572c8f3153 (2026-12-03, Apache-2.0). Live git ls-remote + full clone audit on 2026-12-03: HEAD=572c8f3153, files=100, verbatim Apache-2.0 root LICENSE + NOTICE, 0 third_party/ dirs, 0 copyleft headers across all source files, 0 benchmark contamination hits. Exclude: assets/**, Cargo.lock, THIRD_PARTY_NOTICES.md, **/*.png, **/*.svg, **/*.ico."
+
   - id: mit-han-fouroversix
     kind: github_repo
     url: "https://github.com/mit-han-lab/fouroversix"
@@ -9270,6 +9284,67 @@ sources:
     exclude_globs: ["img/**", "data/*.csv", "**/*.png"]
     why_included: "Real-world Azure LLM serving arrival/token-length workload trace toolkit (KDD '25) with vLLM trace profiling scripts (example/profile_vllm_trace.sh) and bursty-load simulation benchmarks."
     notes: "Live-verified 2026-12-02 @ d895a53bb7. Verbatim root LICENSE=CC-BY-4.0; example/LICENSE=MIT; 30 files. Contains purely numeric request timestamps & token lengths—zero proprietary model completions (ADR-0006 clean). Exclude img/** and raw multi-million-row data/*.csv for code/doc SFT."
+
+  # ============================================================================
+  # 7F. Post-Wave-4 Curated Additions — Sybil Solutions Hill-Climbing & XPU/CUDA Serving Suite (enabled: true) [4]
+  # ============================================================================
+  - id: sybil-inference-optimisation-skill
+    kind: github_repo
+    url: "https://github.com/sybil-solutions/inference-optimisation-skill"
+    commit_sha: "fda968e7fc1996aa23c67139c755fe541c9d4be0"
+    spdx_license: MIT
+    tier: tier1_gold
+    corpus_role: serving_and_quantization
+    training_stages: [sft_reasoning_docs, sft_foundation]
+    dsls: [vllm, sglang, llama_cpp, cuda, xpu, hip, metal]
+    enabled: true
+    exclude_globs: [".gitignore"]
+    why_included: "Empirical 6-step inference server hill-climbing playbook & stdlib harness (SKILL.md, ceilings.md, methodology.md, levers.md, gotchas.md, publishing.md, ceiling.py, bench.py, mem.sh, queue.sh) encoding roofline ceilings, cheapest-first lever ordering, interleaved A/B noise controls, negative-result logs, and unified-memory watchdogs across NVIDIA, AMD, Intel Arc B70/B390, and Apple Silicon; also used as a high-weight Phase 05 multi-step SFT curriculum template."
+    notes: "Pinned @ fda968e7fc (2026-12-03, MIT). Live full clone audit on 2026-12-03: 17 files (56 KB), verbatim MIT root LICENSE (Sybil Solutions contributors), 0 third_party/ dirs, 0 disallowed headers, 0 benchmark contamination hits. Exclude: .gitignore."
+
+  - id: sybil-trellis-serve
+    kind: github_repo
+    url: "https://github.com/sybil-solutions/trellis-serve"
+    commit_sha: "a1f72be2ff6319b9b2ea9bf6768c99664b1ca892"
+    spdx_license: MIT
+    tier: tier1_gold
+    corpus_role: production_kernels
+    training_stages: [sft_foundation, sft_reasoning_diffs, rlvr_task_pool]
+    dsls: [sycl, xpu, cuda, vllm, sglang]
+    enabled: true
+    exclude_globs: ["cuda/csrc/third_party/**", "**/*.svg", "**/*.png"]
+    why_included: "Bit-exact EXL3 trellis quantization kernels and vLLM/SGLang serving backends for Intel Arc Pro B70/XPU and NVIDIA CUDA (183 files incl. xpu/docs/PROGRESS.md, xpu/docs/SGLANG.md, docs/lossless-check.md 4-level kernel verification protocol, and .cuh/.h/.py kernel stacks)."
+    notes: "Pinned @ a1f72be2ff (2026-12-03, MIT). Live full clone audit on 2026-12-03: verbatim MIT root LICENSE + NOTICE + cuda/NOTICE, 0 disallowed headers, 0 benchmark contamination hits; cuda/csrc/third_party/{exllamav3,marlin} (MIT/Apache-2.0) excluded to avoid duplicating upstream exllamav3 and vllm. Exclude: cuda/csrc/third_party/**, **/*.svg, **/*.png."
+
+  - id: sybil-local-ai-registry
+    kind: github_repo
+    url: "https://github.com/sybil-solutions/local-ai-registry"
+    commit_sha: "f57651e9add846b762e15dbaac19a015878c4f0c"
+    spdx_license: MIT
+    tier: tier2_community
+    corpus_role: debugging_and_agent_traces
+    training_stages: [sft_reasoning_docs, sft_reasoning_diffs]
+    dsls: [vllm, sglang, llama_cpp, cuda, xpu, hip, metal]
+    enabled: true
+    include_globs: ["registry/**", "lab/**", "docs/**", "data/sources/**", "README.md"]
+    exclude_globs: ["site/**", "app/**", "dist/**", "data/app/**", "data/registry/**", "data/reported/**", "**/*.jpg", "**/*.jpeg", "**/*.png", "**/*.svg", "**/*.log"]
+    why_included: "Six-gate verified local inference recipes, hardware card/engine profiles, lab benchmark harness, and raw multi-step hill-climb evidence logs (including Arc B390 Ornith-1.5 EXL3, RTX 3090, and 4x H200 NVL runs)."
+    notes: "Pinned @ f57651e9ad (2026-12-03, MIT). Live full clone audit on 2026-12-03: verbatim MIT root LICENSE, app/LICENSE, data/LICENSE; 0 third_party/ dirs. Strictly scoped via include_globs to registry/**, lab/**, docs/**, data/sources/**, README.md; excludes site/**, app/**, data/registry/** (contains EvalPlus/LiveCodeBench benchmark index metadata), and data/reported/** (4 third-party reported JSONs mentioning GPL strings)."
+
+  - id: sybil-qwen-serve-b70-offload
+    kind: github_repo
+    url: "https://github.com/sybil-solutions/qwen-serve"
+    commit_sha: "730d8101d0ff7d53d7d6a3b980c3bae0c3b84181"
+    spdx_license: MIT
+    tier: tier2_community
+    corpus_role: optimization_evolution_diffs
+    training_stages: [sft_foundation, sft_reasoning_diffs]
+    dsls: [sycl, xpu, vllm]
+    enabled: true
+    include_globs: ["qwen3.8-flash-next/b70-offload/**"]
+    exclude_globs: ["qwen3.8/**", "qwen3.6/**", "**/*.svg", "**/*.png", "**/*.log"]
+    why_included: "Progressive Intel Arc Pro B70 (Xe2/XPU) ESIMD/SYCL MoE & FlashAttention kernel hill-climbing iterations (234 files under MIT-licensed b70-offload/: exl3_esimd.h, fa_esimd.h, exl3_moe.{a8,a9,a9b}.sycl, a9.patch/a9b.patch, ngram_nvme_xpu.sycl, STATUS_N111.md, docs/exact-miss.md, docs/results.md)."
+    notes: "Pinned @ 730d8101d0 (2026-12-03, MIT — subdir-scoped). Live full clone audit on 2026-12-03: repo lacks root LICENSE, but qwen3.8-flash-next/b70-offload/LICENSE is verbatim MIT (Copyright 2026 0xSero) with 0 disallowed headers and 0 contamination hits. STRICTLY scoped via include_globs to qwen3.8-flash-next/b70-offload/**; unlicensed sibling directories qwen3.8/** and qwen3.6/** are permanently excluded."
 
   # ============================================================================
   # 8A. Pilot Queue — OpenReview Authenticated SDK Verification Queue (enabled: false) [18]

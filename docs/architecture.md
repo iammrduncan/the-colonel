@@ -19,13 +19,14 @@ the-colonel/
 ├── LICENSE                    # Apache License 2.0
 ├── pyproject.toml             # PEP 621 package (the-colonel), optional extras, colonel entrypoint
 ├── .env.example               # Template environment variables (HF_TOKEN, GITHUB_TOKEN, etc.)
-├── .agents/skills/            # 7 interactive agent skills (agentskills.io + Antigravity standard)
+├── .agents/skills/            # 8 interactive agent skills (agentskills.io + Antigravity standard)
 │   ├── colonel-rubber-duck/
 │   ├── colonel-research-scout/
 │   ├── colonel-phase-planner/
 │   ├── colonel-data-curator/
 │   ├── colonel-training-ops/
 │   ├── colonel-eval-harness/
+│   ├── colonel-inference-hillclimb/
 │   └── colonel-release-paper/
 ├── .claude/skills -> ../.agents/skills
 ├── docs/                      # Living architecture, directive, rubber-ducking, ADRs, and 11 phases

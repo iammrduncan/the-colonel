@@ -175,12 +175,12 @@ class TestSchemasAndConfigs(unittest.TestCase):
 
         sources = load_sources(repo_root=self.root)
         by_id = {src.id: src for src in sources}
-        self.assertEqual(len(sources), 841)
+        self.assertEqual(len(sources), 846)
         self.assertEqual(len(by_id), len(sources), msg="Duplicate source IDs in sources.yaml")
         norm_urls = [src.url.rstrip("/").lower() for src in sources]
         self.assertEqual(len(set(norm_urls)), len(norm_urls), msg="Duplicate URLs in sources.yaml")
         enabled_sources = [src for src in sources if src.enabled]
-        self.assertEqual(len(enabled_sources), 699)
+        self.assertEqual(len(enabled_sources), 704)
         quarantined_ids = (
             "gpumode-kernelbook",
             "flashinfer-trace",
@@ -251,9 +251,14 @@ class TestSchemasAndConfigs(unittest.TestCase):
             "axera-ax-samples",
             "amd-geak",
             "amd-apex",
-            # Wave 4 flagship adopt additions across all 5 gap-fill tracks
+            # Wave 4 + Post-Wave-4 flagship adopt additions
             "blake-snc-sm121-kernels",
             "neroued-ninfer",
+            "thefullctx-bare-engine",
+            "sybil-inference-optimisation-skill",
+            "sybil-trellis-serve",
+            "sybil-local-ai-registry",
+            "sybil-qwen-serve-b70-offload",
             "metalworking-book",
             "rigel-metal4-tensor-kernels",
             "amd-gpu-mr-isa-xml",
@@ -270,7 +275,7 @@ class TestSchemasAndConfigs(unittest.TestCase):
         ):
             self.assertTrue(by_id[promoted_id].enabled, msg=f"Expected '{promoted_id}' enabled")
         raw_cfg = load_yaml(self.root / "configs" / "scraping" / "sources.yaml")
-        self.assertEqual(raw_cfg["version"], "0.7")
+        self.assertEqual(raw_cfg["version"], "0.7.2")
         raw_sources = raw_cfg["sources"]
         raw_by_id = {item["id"]: item for item in raw_sources}
         for item in raw_sources:
@@ -364,8 +369,14 @@ class TestSchemasAndConfigs(unittest.TestCase):
         self.assertTrue(any(t["sm_arch"] == "ax8860_axdsl" for t in hw_tiers["edge_npu"]))
         prod_kernels = filter_sources(sources, corpus_role="production_kernels")
         self.assertTrue(any(s.id == "flash-attention" for s in prod_kernels))
-        self.assertEqual(len(filter_sources(sources, corpus_role="debugging_and_agent_traces")), 40)
-        self.assertEqual(len(filter_sources(sources, corpus_role="optimization_evolution_diffs")), 27)
+        self.assertEqual(len(filter_sources(sources, corpus_role="debugging_and_agent_traces")), 41)
+        self.assertEqual(len(filter_sources(sources, corpus_role="optimization_evolution_diffs")), 28)
+        # Strict SPDX / contamination scoping gates for sybil-solutions companion repos
+        self.assertIn("qwen3.8-flash-next/b70-offload/**", raw_by_id["sybil-qwen-serve-b70-offload"]["include_globs"])
+        self.assertIn("qwen3.8/**", raw_by_id["sybil-qwen-serve-b70-offload"]["exclude_globs"])
+        self.assertIn("data/registry/**", raw_by_id["sybil-local-ai-registry"]["exclude_globs"])
+        self.assertIn("data/reported/**", raw_by_id["sybil-local-ai-registry"]["exclude_globs"])
+        self.assertIn("cuda/csrc/third_party/**", raw_by_id["sybil-trellis-serve"]["exclude_globs"])
         courses = filter_sources(sources, kind="course_or_puzzle")
         self.assertTrue(any(s.id == "gpu-puzzles" for s in courses))
         isa_specs = filter_sources(sources, kind="isa_or_hw_spec")
@@ -381,6 +392,14 @@ class TestSchemasAndConfigs(unittest.TestCase):
         self.assertEqual(fa.get("execution_mode"), "external_sidecar")
         self.assertIs(fa.get("online_verifier"), False)
         self.assertIs(fa.get("allow_agent_outputs_in_training_data"), False)
+
+        hc = suite_cfg.get("serving_hillclimb_protocol", {})
+        self.assertIs(hc.get("compute_roofline_ceiling_first"), True)
+        self.assertIs(hc.get("interleaved_ab_controls"), True)
+        self.assertGreaterEqual(hc.get("min_decode_reps", 0), 6)
+        self.assertIs(hc.get("count_tokens_from_usage_stats"), True)
+        self.assertIs(hc.get("unified_memory_residency_watchdog"), True)
+        self.assertEqual(len(hc.get("lossless_verification_levels", [])), 4)
 
 
 if __name__ == "__main__":
