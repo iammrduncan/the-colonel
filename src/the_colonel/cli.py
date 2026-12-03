@@ -29,7 +29,14 @@ from the_colonel.publishing.cards import render_model_card
 from the_colonel.publishing.osaid import audit_osaid_readiness, format_osaid_audit
 from the_colonel.schemas import validate_all_schemas, validate_json_file
 from the_colonel.scraping.call_for_data import ingest_file
+from the_colonel.scraping.keirolabs import resolve_keiro_api_key
 from the_colonel.scraping.registry import audit_sources, filter_sources, load_sources
+from the_colonel.scraping.runner import (
+    ScrapeConfig,
+    classify_source_route,
+    run_scrape,
+    summarize_routes,
+)
 from the_colonel.skills import validate_skills_dir
 from the_colonel.training.recipes import (
     estimate_gpu_requirements,
@@ -131,6 +138,7 @@ def _cmd_doctor(_args: argparse.Namespace) -> int:
         "HF_TOKEN",
         "COLONEL_HF_ORG",
         "GITHUB_TOKEN",
+        "KEIRO_API_KEY",
         "CALL_FOR_DATA_EXPORT_PATH",
         "WANDB_API_KEY",
     )
@@ -161,40 +169,110 @@ def _cmd_doctor(_args: argparse.Namespace) -> int:
     return 1 if missing_core else 0
 
 
+def _parse_id_filters(raw_ids: list[str] | None) -> list[str] | None:
+    if not raw_ids:
+        return None
+    parsed: list[str] = []
+    for item in raw_ids:
+        for part in item.split(","):
+            part = part.strip()
+            if part:
+                parsed.append(part)
+    return parsed or None
+
+
 def _cmd_scrape(args: argparse.Namespace) -> int:
     root = find_repo_root()
     sources = load_sources(repo_root=root)
     allowlist = get_spdx_allowlist(root)
     violations = audit_sources(sources, allowlist=allowlist, repo_root=root)
 
+    id_filters = _parse_id_filters(getattr(args, "ids", None))
     selected = filter_sources(
         sources,
         enabled_only=True,
+        ids=id_filters,
         tier=args.tier,
         kind=args.kind,
         dsl=args.dsl,
         corpus_role=args.role,
     )
-
-    mode = "DRY-RUN" if args.dry_run else "PLAN"
-    print(f"Scrape Source Registry ({mode}) — {len(selected)} enabled source(s)\n")
-    print("| ID | Kind | Tier | Role | SPDX | DSLs | URL |")
-    print("|---|---|---|---|---|---|---|")
-    for src in selected:
-        dsl_str = ", ".join(src.dsls)
-        role_str = f"`{src.corpus_role}`" if src.corpus_role else "—"
-        print(
-            f"| `{src.id}` | `{src.kind}` | `{src.tier}` | {role_str} | "
-            f"`{src.spdx_license}` | {dsl_str} | {src.url} |"
-        )
+    if args.limit is not None and args.limit >= 0:
+        selected = selected[: args.limit]
 
     if violations:
-        print("\nSPDX allowlist violations:", file=sys.stderr)
+        print("SPDX allowlist violations:", file=sys.stderr)
         for v in violations:
             print(f"  - {v}", file=sys.stderr)
         return 1
 
-    print(f"\nSPDX audit passed against allowlist: {', '.join(allowlist)}")
+    if args.run and not args.dry_run:
+        out_dir = Path(args.output_dir) if args.output_dir else (root / "data" / "raw")
+        cfg = ScrapeConfig(
+            output_dir=out_dir,
+            doc_backend=args.doc_backend,
+            keiro_mode=args.keiro_mode,
+            keiro_rps=args.keiro_rps,
+            mine_git_history=not args.no_mine_git_history,
+            max_commits_per_repo=args.max_commits,
+            git_depth=args.git_depth,
+            max_files_per_repo=args.max_files,
+            max_hf_rows=args.max_hf_rows,
+            resolve_doi_oa=not args.no_resolve_doi_oa,
+            resume=args.resume,
+            workers=args.workers,
+        )
+        summary = run_scrape(selected, cfg, repo_root=root, allowlist=allowlist)
+
+        print(
+            f"Scrape Run Complete — {summary['completed']}/{summary['total_sources']} completed, "
+            f"{summary['skipped']} skipped, {summary['failed']} failed "
+            f"(elapsed {summary['elapsed_seconds']}s)\n"
+        )
+        print("| Source ID | Route | Status | Captured | Diffs | Quarantined | Time (s) |")
+        print("|---|---|---|---:|---:|---:|---:|")
+        for item in summary["outcomes"]:
+            print(
+                f"| `{item['source_id']}` | `{item['route']}` | `{item['status']}` | "
+                f"{item['captured']} | {item['diffs_captured']} | "
+                f"{item['quarantined']} | {item['elapsed_seconds']} |"
+            )
+
+        print(
+            f"\nTotals: captured={summary['total_captured_records']} "
+            f"(diffs={summary['total_diffs_captured']}), "
+            f"quarantined={summary['total_quarantined']}, "
+            f"keiro_calls={summary['keiro_calls_made']} "
+            f"(keirolabs={'enabled' if summary['keirolabs_enabled'] else 'disabled'})"
+        )
+        print(f"Manifests directory: {out_dir / 'manifests'}")
+        failed_items = [o for o in summary["outcomes"] if o["status"] == "failed"]
+        if failed_items:
+            print("\nFailed sources:", file=sys.stderr)
+            for item in failed_items:
+                print(f"  - {item['source_id']}: {item['error']}", file=sys.stderr)
+            return 1
+        return 0
+
+    mode = "DRY-RUN" if args.dry_run else "PLAN"
+    print(f"Scrape Source Registry ({mode}) — {len(selected)} enabled source(s)\n")
+    print("| ID | Kind | Route | Tier | Role | SPDX | DSLs | URL |")
+    print("|---|---|---|---|---|---|---|---|")
+    for src in selected:
+        dsl_str = ", ".join(src.dsls)
+        role_str = f"`{src.corpus_role}`" if src.corpus_role else "—"
+        route = classify_source_route(src)
+        print(
+            f"| `{src.id}` | `{src.kind}` | `{route}` | `{src.tier}` | {role_str} | "
+            f"`{src.spdx_license}` | {dsl_str} | {src.url} |"
+        )
+
+    routes = summarize_routes(selected)
+    route_str = ", ".join(f"{k}={v}" for k, v in routes.items())
+    keiro_status = "configured" if resolve_keiro_api_key() else "unset (set KEIRO_API_KEY)"
+    print(f"\nCapture routes: {route_str or 'none'}")
+    print(f"KeiroLabs (BrowserFoundry): {keiro_status}")
+    print(f"SPDX audit passed against allowlist: {', '.join(allowlist)}")
     return 0
 
 
@@ -351,17 +429,103 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_scrape = sub.add_parser(
         "scrape",
-        help="Inspect enabled scraping sources and audit SPDX allowlist",
+        help="Inspect enabled scraping sources, audit SPDX allowlist, or execute live capture",
     )
     p_scrape.add_argument(
         "--dry-run",
         action="store_true",
         help="List and audit sources without fetching",
     )
+    p_scrape.add_argument(
+        "--run",
+        action="store_true",
+        help="Execute live capture (git clone + evolution mining, KeiroLabs web/DOI, arXiv, HF)",
+    )
+    p_scrape.add_argument(
+        "--id",
+        dest="ids",
+        action="append",
+        default=None,
+        help="Filter to specific source ID(s); repeatable or comma-separated",
+    )
     p_scrape.add_argument("--tier", default=None, help="Filter by source tier")
     p_scrape.add_argument("--kind", default=None, help="Filter by source kind")
     p_scrape.add_argument("--dsl", default=None, help="Filter by target DSL")
     p_scrape.add_argument("--role", default=None, help="Filter by corpus contribution role")
+    p_scrape.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Cap number of selected sources to inspect or capture",
+    )
+    p_scrape.add_argument(
+        "--output-dir",
+        default=None,
+        help="Output directory for manifests, quarantine logs, and checkpoints (default: data/raw)",
+    )
+    p_scrape.add_argument(
+        "--doc-backend",
+        choices=("auto", "keirolabs", "direct"),
+        default="auto",
+        help="Document extraction backend (auto uses KeiroLabs when KEIRO_API_KEY is set)",
+    )
+    p_scrape.add_argument(
+        "--keiro-mode",
+        choices=("standard", "deep"),
+        default="deep",
+        help="KeiroLabs /api/v2/extract rendering mode (default: deep)",
+    )
+    p_scrape.add_argument(
+        "--keiro-rps",
+        type=float,
+        default=2.0,
+        help="Max KeiroLabs API requests per second (default: 2.0)",
+    )
+    p_scrape.add_argument(
+        "--resume",
+        action="store_true",
+        help="Resume from scrape_checkpoint.json and skip completed sources",
+    )
+    p_scrape.add_argument(
+        "--workers",
+        type=int,
+        default=4,
+        help="Number of concurrent scraping workers (default: 4)",
+    )
+    p_scrape.add_argument(
+        "--no-mine-git-history",
+        action="store_true",
+        help="Skip parent_sha -> commit_sha optimization diff mining for git repos",
+    )
+    p_scrape.add_argument(
+        "--max-commits",
+        type=int,
+        default=50,
+        help="Max optimization commits to mine per git repo (default: 50)",
+    )
+    p_scrape.add_argument(
+        "--git-depth",
+        type=int,
+        default=200,
+        help="Shallow clone/fetch depth for git repositories (default: 200)",
+    )
+    p_scrape.add_argument(
+        "--max-files",
+        type=int,
+        default=None,
+        help="Optional cap on snapshot files captured per git repo",
+    )
+    p_scrape.add_argument(
+        "--max-hf-rows",
+        type=int,
+        default=1000,
+        help="Max rows streamed per Hugging Face dataset (default: 1000)",
+    )
+    p_scrape.add_argument(
+        "--no-resolve-doi-oa",
+        action="store_true",
+        help="Send doi.org URLs directly to KeiroLabs without OpenAlex OA pre-resolution",
+    )
     p_scrape.set_defaults(func=_cmd_scrape)
 
     p_ingest = sub.add_parser(
