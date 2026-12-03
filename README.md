@@ -13,7 +13,9 @@ The Colonel is a fully open-source (**OSAID 1.0 / Apache-2.0**) research and eng
 - **Companion to `call-for-data-app`**: Community-contributed kernel pairs, optimization PRs, profiler traces, quantization recipes, and inference configs flow from `~/github/call-for-data-app` through the versioned ingestion contract [`schemas/call_for_data_submission.schema.json`](schemas/call_for_data_submission.schema.json) (`v0.1-draft`, pending schema reconciliation with the sibling repo).
 - **Untouchable Verifier & Constant Harness**: Disaggregated execution verification prevents reward hacking and GPU state contamination; baseline and post-trained checkpoints are measured under an identical, hashed evaluation harness.
 
-## 11-Phase Roadmap
+## 11-Phase Roadmap & Current Progress
+
+> **Current Stage:** Phases **01–02 Completed** · **Phase 03 In Progress** (Wave 1–4 Corpus Catalog `v0.7` complete with **699 SPDX-verified enabled sources**; Phase 04 scraping engine & KeiroLabs client built and tested). Run `PYTHONPATH=src python3 -m the_colonel status` for live checklist counts from `docs/phases/*.md`.
 
 Start with the master planning documents:
 
@@ -21,20 +23,21 @@ Start with the master planning documents:
 - [High-Level Master Plan](docs/high-level-plan.md)
 - [Interactive Rubber-Ducking Workbook](docs/rubber-ducking.md)
 - [Technical Architecture](docs/architecture.md)
+- [Corpus Source Discovery Catalog (`v0.7`)](docs/research/corpus-source-catalog.md)
 
-| # | Phase | Spec |
-|---:|---|---|
-| 01 | High-Level Plan & Architecture Rubber-Ducking | [`docs/phases/01-high-level-plan.md`](docs/phases/01-high-level-plan.md) |
-| 02 | Repository Scaffold & Local Control Plane | [`docs/phases/02-repo-scaffold.md`](docs/phases/02-repo-scaffold.md) |
-| 03 | Implementation Research & Stack Selection | [`docs/phases/03-implementation-research.md`](docs/phases/03-implementation-research.md) |
-| 04 | Data Scraping & call-for-data-app Ingestion | [`docs/phases/04-data-scraping.md`](docs/phases/04-data-scraping.md) |
-| 05 | Data Prep, Synthetic Traces & HF Datasets | [`docs/phases/05-data-prep.md`](docs/phases/05-data-prep.md) |
-| 06 | Post-Training Pipeline & Disaggregated Sandbox | [`docs/phases/06-post-training-pipeline.md`](docs/phases/06-post-training-pipeline.md) |
-| 07 | Post-Training Runs (SFT + Multi-Turn RLVR) | [`docs/phases/07-post-training-runs.md`](docs/phases/07-post-training-runs.md) |
-| 08 | Pre- vs Post-Training Benchmarking | [`docs/phases/08-benchmarking.md`](docs/phases/08-benchmarking.md) |
-| 09 | Evaluation, Ablations & Regression Guardrails | [`docs/phases/09-evaluation.md`](docs/phases/09-evaluation.md) |
-| 10 | Technical Paper Write-Up & Artifact Export | [`docs/phases/10-paper-writeup.md`](docs/phases/10-paper-writeup.md) |
-| 11 | Hugging Face Publishing & OSAID 1.0 Release | [`docs/phases/11-huggingface-publish.md`](docs/phases/11-huggingface-publish.md) |
+| # | Phase | Status | Checklist | Highlights / Next Milestone | Spec |
+|---:|---|---|:---:|---|---|
+| 01 | High-Level Plan & Architecture Rubber-Ducking | ✅ `completed` | `8/8` | `D1`–`D7` locked in [`ADR-0001`](docs/decisions/ADR-0001-open-source-and-provenance-policy.md)–[`ADR-0009`](docs/decisions/ADR-0009-benchmark-and-eval-suite.md) (`D8` deferred to Phase 09/10) | [`01-high-level-plan.md`](docs/phases/01-high-level-plan.md) |
+| 02 | Repository Scaffold & Local Control Plane | ✅ `completed` | `8/8` | Zero-dep core CLI, 4 JSON Schemas, 8 YAML configs, 7 skills, tests & paper skeleton | [`02-repo-scaffold.md`](docs/phases/02-repo-scaffold.md) |
+| 03 | Implementation Research & Stack Selection | 🚧 `in_progress` | `1/8` | Corpus catalog `v0.7` done (699 enabled, 100% SPDX allowlisted); Thermite/holdout specs, bib & GPU/Inkling spikes next | [`03-implementation-research.md`](docs/phases/03-implementation-research.md) |
+| 04 | Data Scraping & `call-for-data-app` Ingestion | 🗓️ `planned` | `0/6` | Resumable git evolution miner & KeiroLabs (`/api/v2/extract`) engine built; live capture & `call-for-data-app` schema freeze next | [`04-data-scraping.md`](docs/phases/04-data-scraping.md) |
+| 05 | Data Prep, Synthetic Traces & HF Datasets | 🗓️ `planned` | `0/7` | AST/dedup, 7-suite decontamination, multi-step hillclimbing SFT traces & public ZSTD Parquet | [`05-data-prep.md`](docs/phases/05-data-prep.md) |
+| 06 | Post-Training Pipeline & Disaggregated Sandbox | 🗓️ `planned` | `0/8` | Unsloth/TRL SFT + `AsyncGRPOTrainer`, Thermite v1 RLVR plugin & red-teamed anti-cheat judge | [`06-post-training-pipeline.md`](docs/phases/06-post-training-pipeline.md) |
+| 07 | Post-Training Runs (SFT + Multi-Turn RLVR) | 🗓️ `planned` | `0/7` | `Nemotron-3.5-Bolt-E4B` pilot → `Inkling-2-Mini` flagship SFT + 6-turn live RLVR | [`07-post-training-runs.md`](docs/phases/07-post-training-runs.md) |
+| 08 | Pre- vs Post-Training Benchmarking | 🗓️ `planned` | `0/7` | Constant-harness KernelBench, TritonBench, FlashInfer-Bench, multi-HW & serving suites | [`08-benchmarking.md`](docs/phases/08-benchmarking.md) |
+| 09 | Evaluation, Ablations & Regression Guardrails | 🗓️ `planned` | `0/7` | Statistical significance, offline `NVIDIA/AutoFA` failure taxonomy & LiveCodeBench/EvalPlus gate | [`09-evaluation.md`](docs/phases/09-evaluation.md) |
+| 10 | Technical Paper Write-Up & Artifact Export | 🗓️ `planned` | `0/7` | Reproducible arXiv LaTeX paper with auto-exported `results/` tables & plots | [`10-paper-writeup.md`](docs/phases/10-paper-writeup.md) |
+| 11 | Hugging Face Publishing & OSAID 1.0 Release | 🗓️ `planned` | `0/7` | Public Apache-2.0 weights/datasets, GGUF/FP8 exports, Croissant & OSAID 1.0 audit | [`11-huggingface-publish.md`](docs/phases/11-huggingface-publish.md) |
 
 ## Interactive Agent Skills
 
