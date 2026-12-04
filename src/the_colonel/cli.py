@@ -14,6 +14,7 @@ from pathlib import Path
 from the_colonel import __version__
 from the_colonel.benchmarks.compare import load_benchmark_result, render_comparison_markdown
 from the_colonel.config import find_repo_root, get_spdx_allowlist, load_yaml, validate_all_configs
+from the_colonel.data_prep.incremental import PrepConfig, run_incremental_prep
 from the_colonel.data_prep.pipeline import (
     format_pipeline_plan,
     load_pipeline_plan,
@@ -215,36 +216,51 @@ def _cmd_scrape(args: argparse.Namespace) -> int:
             keiro_rps=args.keiro_rps,
             mine_git_history=not args.no_mine_git_history,
             max_commits_per_repo=args.max_commits,
+            mine_prs_issues=args.mine_prs_issues,
+            max_prs_issues=args.max_prs_issues,
             git_depth=args.git_depth,
             max_files_per_repo=args.max_files,
             max_hf_rows=args.max_hf_rows,
             resolve_doi_oa=not args.no_resolve_doi_oa,
+            incremental=not args.full_rescrape,
+            track_latest=args.track_latest,
+            refresh_docs=args.refresh_docs,
             resume=args.resume,
             workers=args.workers,
         )
         summary = run_scrape(selected, cfg, repo_root=root, allowlist=allowlist)
 
+        mode_label = "INCREMENTAL" if summary["incremental"] else "FULL"
         print(
-            f"Scrape Run Complete — {summary['completed']}/{summary['total_sources']} completed, "
+            f"Scrape Run Complete ({mode_label}, {summary['run_id']}) — "
+            f"{summary['completed']} changed, {summary['unchanged']} unchanged, "
             f"{summary['skipped']} skipped, {summary['failed']} failed "
-            f"(elapsed {summary['elapsed_seconds']}s)\n"
+            f"/ {summary['total_sources']} total (elapsed {summary['elapsed_seconds']}s)\n"
         )
-        print("| Source ID | Route | Status | Captured | Diffs | Quarantined | Time (s) |")
-        print("|---|---|---|---:|---:|---:|---:|")
+        print(
+            "| Source ID | Route | Status | Gen | Captured | Diffs | PRs/Issues | Tombstones | Quarantined | Time (s) |"
+        )
+        print("|---|---|---|---:|---:|---:|---:|---:|---:|---:|")
         for item in summary["outcomes"]:
             print(
                 f"| `{item['source_id']}` | `{item['route']}` | `{item['status']}` | "
-                f"{item['captured']} | {item['diffs_captured']} | "
+                f"{item['generation']} | {item['captured']} | {item['diffs_captured']} | "
+                f"{item['prs_issues_captured']} | {item['tombstones']} | "
                 f"{item['quarantined']} | {item['elapsed_seconds']} |"
             )
 
         print(
             f"\nTotals: captured={summary['total_captured_records']} "
-            f"(diffs={summary['total_diffs_captured']}), "
+            f"(diffs={summary['total_diffs_captured']}, "
+            f"prs_issues={summary['total_prs_issues_captured']}, "
+            f"tombstones={summary['total_tombstones']}), "
             f"quarantined={summary['total_quarantined']}, "
             f"keiro_calls={summary['keiro_calls_made']} "
             f"(keirolabs={'enabled' if summary['keirolabs_enabled'] else 'disabled'})"
         )
+        print(f"Version ledger: {summary['version_db_path']}")
+        if summary.get("delta_index_path"):
+            print(f"Delta index: {summary['delta_index_path']}")
         print(f"Manifests directory: {out_dir / 'manifests'}")
         failed_items = [o for o in summary["outcomes"] if o["status"] == "failed"]
         if failed_items:
@@ -312,14 +328,71 @@ def _cmd_prep(args: argparse.Namespace) -> int:
     plan = load_pipeline_plan(path=cfg_path, repo_root=root)
     errors = validate_pipeline_plan(plan, repo_root=root)
 
-    mode = "DRY-RUN" if args.dry_run else "PLAN"
-    print(f"Data Preparation Pipeline ({mode})\n")
-    print(format_pipeline_plan(plan))
     if errors:
-        print("\nPipeline validation errors:", file=sys.stderr)
+        print("Pipeline validation errors:", file=sys.stderr)
         for err in errors:
             print(f"  - {err}", file=sys.stderr)
         return 1
+
+    if getattr(args, "run", False) and not args.dry_run:
+        input_dir = (
+            Path(args.input_dir)
+            if args.input_dir
+            else (root / str(plan.get("input_manifest_dir", "data/raw")))
+        )
+        output_dir = (
+            Path(args.output_dir)
+            if args.output_dir
+            else (root / str(plan.get("output_dir", "data/curated")))
+        )
+        bench_dir = Path(args.benchmark_dir) if args.benchmark_dir else None
+        decontam_report = Path(args.decontam_report) if args.decontam_report else None
+        prep_cfg = PrepConfig(
+            input_dir=input_dir,
+            output_dir=output_dir,
+            pipeline_config_path=cfg_path,
+            benchmark_dir=bench_dir,
+            decontam_report_path=decontam_report,
+            incremental=not args.full_rebuild,
+            prefer_deltas=not args.manifests_only,
+        )
+        summary = run_incremental_prep(prep_cfg, repo_root=root)
+        mode_label = "INCREMENTAL" if summary["incremental"] else "FULL REBUILD"
+        print(
+            f"Data Preparation Complete ({mode_label}, {summary['prep_run_id']}, "
+            f"elapsed {summary['elapsed_seconds']}s)\n"
+        )
+        print(
+            f"- Inputs: scanned={summary['inputs_scanned']}, skipped_unchanged={summary['inputs_skipped']}"
+        )
+        print(
+            f"- Records: evaluated={summary['records_evaluated']}, "
+            f"skipped_unchanged={summary['records_skipped_unchanged']}"
+        )
+        print(
+            f"- Outcomes: kept={summary['kept']}, superseded={summary['superseded']}, "
+            f"tombstoned={summary['tombstoned']}"
+        )
+        print(
+            f"- Drops: license={summary['dropped_license']}, syntax={summary['dropped_syntax']}, "
+            f"exact_dup={summary['dropped_exact_dup']}, minhash_dup={summary['dropped_minhash_dup']}, "
+            f"contaminated={summary['dropped_contaminated']}"
+        )
+        print(f"- Splits written: {summary['split_counts']}")
+        print(f"- Pipeline fingerprint: `{summary['pipeline_config_sha256'][:16]}`")
+        if summary["config_changed_since_last_run"]:
+            print(
+                "- Note: pipeline config or benchmark index changed since last run; "
+                "affected inputs were re-evaluated."
+            )
+        print(f"- State DB: {summary['state_db_path']}")
+        print(f"- Delta output: {summary['delta_output_dir']}")
+        print(f"- Decontamination report: {summary['decontamination_report_path']}")
+        return 0
+
+    mode = "DRY-RUN" if args.dry_run else "PLAN"
+    print(f"Data Preparation Pipeline ({mode})\n")
+    print(format_pipeline_plan(plan))
     print("\nPipeline configuration validated.")
     return 0
 
@@ -526,6 +599,32 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Send doi.org URLs directly to KeiroLabs without OpenAlex OA pre-resolution",
     )
+    p_scrape.add_argument(
+        "--full-rescrape",
+        action="store_true",
+        help="Bypass incremental version watermarks and capture full snapshots from scratch",
+    )
+    p_scrape.add_argument(
+        "--track-latest",
+        action="store_true",
+        help="Check remote HEAD (git ls-remote) and mine strictly new changes since last scraped SHA",
+    )
+    p_scrape.add_argument(
+        "--refresh-docs",
+        action="store_true",
+        help="Probe ETag/Last-Modified for already-scraped web/arXiv/DOI docs and re-extract only if changed",
+    )
+    p_scrape.add_argument(
+        "--mine-prs-issues",
+        action="store_true",
+        help="Incrementally mine GitHub optimization PRs & issues using ?since= cursors",
+    )
+    p_scrape.add_argument(
+        "--max-prs-issues",
+        type=int,
+        default=100,
+        help="Max PRs/issues fetched per GitHub repo per incremental run (default: 100)",
+    )
     p_scrape.set_defaults(func=_cmd_scrape)
 
     p_ingest = sub.add_parser(
@@ -542,10 +641,37 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_prep = sub.add_parser(
         "prep",
-        help="Validate data preparation pipeline config and display stage plan",
+        help="Validate data preparation pipeline config or run incremental data prep",
     )
     p_prep.add_argument("--dry-run", action="store_true", help="Validate and print pipeline stages")
+    p_prep.add_argument(
+        "--run",
+        action="store_true",
+        help="Execute incremental version-tracked data preparation over raw deltas/manifests",
+    )
     p_prep.add_argument("--config", default=None, help="Path to pipeline YAML config")
+    p_prep.add_argument("--input-dir", default=None, help="Raw manifests/deltas input directory")
+    p_prep.add_argument("--output-dir", default=None, help="Curated output directory")
+    p_prep.add_argument(
+        "--benchmark-dir",
+        default=None,
+        help="Optional read-only directory of held-out benchmark snippets for decontamination",
+    )
+    p_prep.add_argument(
+        "--decontam-report",
+        default=None,
+        help="Optional output path for decontamination_report.json",
+    )
+    p_prep.add_argument(
+        "--full-rebuild",
+        action="store_true",
+        help="Reset incremental prep state and reprocess all raw inputs from scratch",
+    )
+    p_prep.add_argument(
+        "--manifests-only",
+        action="store_true",
+        help="Read cumulative data/raw/manifests/*.jsonl instead of preferring data/raw/deltas/",
+    )
     p_prep.set_defaults(func=_cmd_prep)
 
     p_train = sub.add_parser("train", help="Validate an SFT or RLVR recipe and estimate GPU sizing")

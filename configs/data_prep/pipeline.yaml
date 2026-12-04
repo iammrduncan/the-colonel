@@ -1,8 +1,17 @@
-# End-to-end data preparation pipeline configuration.
-version: "0.1"
+# End-to-end incremental, version-tracked data preparation pipeline configuration.
+version: "0.2"
 input_manifest_dir: "data/raw"
 output_dir: "data/curated"
 hf_export_dir: "data/hf_export"
+
+incremental_state:
+  enabled: true
+  backend: sqlite_wal
+  scrape_version_db: "data/raw/state/scrape_versions.sqlite"
+  prep_state_db: "data/curated/state/prep_state.sqlite"
+  prefer_deltas: true
+  emit_tombstones: true
+  track_pipeline_config_sha256: true
 
 stages:
   - name: license_gate

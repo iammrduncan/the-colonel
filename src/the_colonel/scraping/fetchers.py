@@ -73,6 +73,51 @@ def _http_get_bytes(
     return data, ctype, final_url
 
 
+def probe_http_version(
+    url: str,
+    *,
+    etag: str = "",
+    last_modified: str = "",
+    timeout: int = 20,
+) -> dict[str, Any]:
+    """Send a lightweight conditional ``HTTP HEAD`` probe to detect unchanged remote documents.
+
+    Returns ``{"not_modified": bool, "etag": str, "last_modified": str, "probed": bool}``.
+    """
+    headers = {"User-Agent": USER_AGENT}
+    if etag:
+        headers["If-None-Match"] = etag
+    if last_modified:
+        headers["If-Modified-Since"] = last_modified
+
+    req = urllib.request.Request(url, headers=headers, method="HEAD")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            resp_etag = str(resp.headers.get("ETag", "") or "").strip()
+            resp_lm = str(resp.headers.get("Last-Modified", "") or "").strip()
+            matched = bool(
+                (etag and resp_etag and resp_etag == etag)
+                or (last_modified and resp_lm and resp_lm == last_modified)
+            )
+            return {
+                "probed": True,
+                "not_modified": matched,
+                "etag": resp_etag or etag,
+                "last_modified": resp_lm or last_modified,
+            }
+    except urllib.error.HTTPError as exc:
+        if int(exc.code) == 304:
+            return {
+                "probed": True,
+                "not_modified": True,
+                "etag": etag,
+                "last_modified": last_modified,
+            }
+        return {"probed": False, "not_modified": False, "etag": etag, "last_modified": last_modified}
+    except Exception:
+        return {"probed": False, "not_modified": False, "etag": etag, "last_modified": last_modified}
+
+
 def _strip_html_to_text(raw_html: str) -> str:
     cleaned = _SCRIPT_STYLE_RE.sub(" ", raw_html)
     cleaned = _HTML_TAG_RE.sub("\n", cleaned)
@@ -188,6 +233,8 @@ def _build_document_record(
 
     record: dict[str, Any] = {
         "record_kind": record_kind,
+        "logical_id": f"{source.id}:{file_path}",
+        "change_type": "added",
         "source_id": source.id,
         "training_stages": list(source.training_stages),
         "dsls": list(source.dsls),
@@ -522,46 +569,62 @@ def parse_hf_dataset_repo_id(url: str) -> tuple[str, str]:
     return "dataset", "/".join(parts)
 
 
-def fetch_hf_dataset_source(
+def fetch_hf_dataset_incremental(
     source: SourceSpec,
     *,
     hf_token: str | None = None,
+    start_offsets: dict[str, int] | None = None,
     max_rows: int = 1000,
     page_size: int = 100,
     allowlist: Iterable[str] | None = None,
     timeout: int = 60,
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Fetch rows from a pinned Hugging Face dataset via the official Datasets Server API."""
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, int]]:
+    """Incrementally fetch rows from a Hugging Face dataset starting after ``start_offsets``.
+
+    ``start_offsets`` maps ``"{config}/{split}"`` to the next row offset to fetch so
+    subsequent incremental runs pull strictly newly appended rows.
+
+    Returns ``(records, quarantine, updated_offsets)``.
+    """
     _repo_type, repo_id = parse_hf_dataset_repo_id(source.url)
     headers = {"Accept": "application/json"}
     if hf_token:
         headers["Authorization"] = f"Bearer {hf_token}"
 
+    updated_offsets: dict[str, int] = dict(start_offsets or {})
     encoded_ds = urllib.parse.quote(repo_id, safe="")
     splits_url = f"https://datasets-server.huggingface.co/splits?dataset={encoded_ds}"
     try:
         raw_splits, _ctype, _final = _http_get_bytes(splits_url, headers=headers, timeout=timeout)
         splits_data = json.loads(raw_splits.decode("utf-8", errors="replace"))
     except Exception as exc:
-        return [], [
-            {
-                "source_id": source.id,
-                "file_path": f"hf/{repo_id}",
-                "reason": "hf_api_error",
-                "detail": f"Failed to query HF Datasets Server splits for {repo_id}: {exc}",
-            }
-        ]
+        return (
+            [],
+            [
+                {
+                    "source_id": source.id,
+                    "file_path": f"hf/{repo_id}",
+                    "reason": "hf_api_error",
+                    "detail": f"Failed to query HF Datasets Server splits for {repo_id}: {exc}",
+                }
+            ],
+            updated_offsets,
+        )
 
     splits = splits_data.get("splits", [])
     if not isinstance(splits, list) or not splits:
-        return [], [
-            {
-                "source_id": source.id,
-                "file_path": f"hf/{repo_id}",
-                "reason": "hf_no_splits",
-                "detail": f"No readable splits reported by HF Datasets Server for {repo_id}",
-            }
-        ]
+        return (
+            [],
+            [
+                {
+                    "source_id": source.id,
+                    "file_path": f"hf/{repo_id}",
+                    "reason": "hf_no_splits",
+                    "detail": f"No readable splits reported by HF Datasets Server for {repo_id}",
+                }
+            ],
+            updated_offsets,
+        )
 
     records: list[dict[str, Any]] = []
     quarantine: list[dict[str, Any]] = []
@@ -572,7 +635,8 @@ def fetch_hf_dataset_source(
             break
         cfg = str(split_info.get("config", "default"))
         split_name = str(split_info.get("split", "train"))
-        offset = 0
+        split_key = f"{cfg}/{split_name}"
+        offset = int(updated_offsets.get(split_key, 0))
 
         while len(records) < max_rows:
             batch_len = min(page_size, max_rows - len(records))
@@ -588,7 +652,7 @@ def fetch_hf_dataset_source(
                 quarantine.append(
                     {
                         "source_id": source.id,
-                        "file_path": f"hf/{repo_id}/{cfg}/{split_name}",
+                        "file_path": f"hf/{repo_id}/{split_key}",
                         "reason": "hf_rows_error",
                         "detail": str(exc),
                     }
@@ -600,7 +664,7 @@ def fetch_hf_dataset_source(
                 break
 
             for row_wrapper in rows:
-                row_idx = row_wrapper.get("row_idx", offset)
+                row_idx = int(row_wrapper.get("row_idx", offset))
                 row_obj = row_wrapper.get("row", row_wrapper)
                 serialized = json.dumps(row_obj, sort_keys=True, ensure_ascii=False)
                 rec, quar = _build_document_record(
@@ -626,8 +690,30 @@ def fetch_hf_dataset_source(
                 if quar:
                     quarantine.append(quar)
 
+            offset += len(rows)
+            updated_offsets[split_key] = offset
             if len(rows) < batch_len:
                 break
-            offset += len(rows)
 
+    return records, quarantine, updated_offsets
+
+
+def fetch_hf_dataset_source(
+    source: SourceSpec,
+    *,
+    hf_token: str | None = None,
+    max_rows: int = 1000,
+    page_size: int = 100,
+    allowlist: Iterable[str] | None = None,
+    timeout: int = 60,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Fetch rows from a pinned Hugging Face dataset via the official Datasets Server API."""
+    records, quarantine, _offsets = fetch_hf_dataset_incremental(
+        source,
+        hf_token=hf_token,
+        max_rows=max_rows,
+        page_size=page_size,
+        allowlist=allowlist,
+        timeout=timeout,
+    )
     return records, quarantine
